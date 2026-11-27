@@ -506,8 +506,8 @@ int main() {
 
         model_renderer.SetModelShaderProgram(lightShaderProgram);
         model_renderer.DrawLight(*lightObject1, *lightObjectModel1);
-        model_renderer.DrawLight(*lightObject1, *lightObjectModel2);
-        model_renderer.DrawLight(*lightObject1, *lightObjectModel3);
+        model_renderer.DrawLight(*lightObject2, *lightObjectModel2);
+        model_renderer.DrawLight(*lightObject3, *lightObjectModel3);
 
 
         // second pass framebuffer
