@@ -3,14 +3,16 @@
 //
 
 #include "LightObject.h"
+#include <memory>
 
 namespace core {
-    LightObject::LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity)
+    LightObject::LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity, Model* lightModel)
     {
         this->transform.SetPosition(position);
         this->color = glm::vec4(color, 1.0f);
         this->intensity = intensity;
         this->name = name;
+        this->lightModel = lightModel;
     }
     LightObject::~LightObject() = default;
     LightObject& LightObject::operator=(const LightObject& anotherLightObject)
@@ -41,5 +43,9 @@ namespace core {
     float LightObject::GetIntensity() const
     {
         return this->intensity;
+    }
+    Model *LightObject::GetLightModel() const
+    {
+        return this->lightModel;
     }
 }

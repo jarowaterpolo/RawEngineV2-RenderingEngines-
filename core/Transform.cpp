@@ -59,7 +59,14 @@ namespace core {
         rotation = rotationInDegrees;
         rotationQuat = glm::normalize(glm::quat(glm::radians(rotationInDegrees)));
     }
-
+    void Transform::SetScale(glm::vec3 scaleFactor)
+    {
+        scale = scaleFactor;
+        scaleMatrix = glm::mat4(scaleFactor.x,0,0,0,
+                                0,scaleFactor.y,0,0,
+                                0,0,scaleFactor.z,0,
+                                0,0,0,1);
+    }
     glm::mat4 Transform::getTransformMatrix() const {
         glm::mat4 offsetMatrix = glm::translate(glm::mat4(1.0f), pivotOffset);
 
@@ -80,5 +87,10 @@ namespace core {
     glm::vec3 Transform::getRotation() const
     {
         return this->rotation;
+    }
+
+    glm::vec3 Transform::getScale() const
+    {
+        return this->scale;
     }
 }

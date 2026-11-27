@@ -12,6 +12,8 @@
 namespace core {
     class Scene {
         public:
+        Scene(int id);
+        int id;
         std::vector<std::unique_ptr<LightObject>> lightList;
         LightObject* Instantiate(LightObject light);
         std::vector<std::unique_ptr<Model>> modelList;

@@ -31,9 +31,11 @@ namespace core {
         void Scale(glm::vec3 scale);
         void SetPosition(glm::vec3 position);
         void SetRotation(glm::vec3 rotationInDegrees);
+        void SetScale(glm::vec3 scale);
         glm::mat4 getTransformMatrix() const;
         glm::vec3 getPosition() const;
         glm::vec3 getRotation() const;
+        glm::vec3 getScale() const;
     };
 }
 

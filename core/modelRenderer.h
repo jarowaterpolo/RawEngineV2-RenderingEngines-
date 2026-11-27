@@ -31,11 +31,11 @@ namespace core {
             GLint lightsAmountUniformLocation;
 
         public:
-            modelRenderer(unsigned int modelShaderProgram, LightObject* lightObject, Camera* camera, GLenum* drawMode);
+            modelRenderer(unsigned int modelShaderProgram, Camera* camera, GLenum* drawMode);
             void SetModelShaderProgram(unsigned int modelShaderProgram);
             void AddLightObject(LightObject* lightObject);
-            void DrawModel(Model& model, glm::mat4 offsetMatrix, float specularIntensity);
-            void DrawLight(LightObject& lightObject, Model& model);
+            void DrawModel(Model& model, float specularIntensity);
+            void DrawLight(LightObject& lightObject);
     };
 }
 

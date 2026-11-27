@@ -5,7 +5,7 @@
 #include "modelRenderer.h"
 
 namespace core {
-    modelRenderer::modelRenderer(unsigned int modelShaderProgram, LightObject* lightObject, Camera* camera, GLenum* drawMode) : modelShaderProgram(
+    modelRenderer::modelRenderer(unsigned int modelShaderProgram, Camera* camera, GLenum* drawMode) : modelShaderProgram(
             modelShaderProgram), lightObjects(lightObjects), camera(camera)
     {
         this->drawMode = drawMode;
@@ -22,7 +22,7 @@ namespace core {
     }
 
     //drawModel
-    void modelRenderer::DrawModel(Model& model, glm::mat4 offsetMatrix, float specularIntensity)
+    void modelRenderer::DrawModel(Model& model, float specularIntensity)
     {
         //color
         uniformColorLocation = glGetUniformLocation(modelShaderProgram, "uniformColor");
@@ -60,13 +60,13 @@ namespace core {
             }
         }
 
-        glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.getTransformMatrix() * offsetMatrix));
-        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * model.transform.getTransformMatrix() * offsetMatrix));
+        glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.getTransformMatrix()));
+        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * model.transform.getTransformMatrix()));
         model.render(*drawMode);
         glBindVertexArray(0);
     }
 
-    void modelRenderer::DrawLight(LightObject &lightObject, Model& model)
+    void modelRenderer::DrawLight(LightObject &lightObject)
     {
         //color
         uniformColorLocation = glGetUniformLocation(modelShaderProgram, "uniformColor");
@@ -79,7 +79,7 @@ namespace core {
         glUniform4f(uniformColorLocation, baseColor.r, baseColor.g, baseColor.b, 1);
 
         glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * lightObject.transform.getTransformMatrix()));
-        model.render(GL_LINES);
+        lightObject.GetLightModel()->render(GL_LINES);
         glBindVertexArray(0);
     }
 }

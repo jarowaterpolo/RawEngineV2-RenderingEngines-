@@ -40,14 +40,14 @@ float aspectRatio = float(g_width) / float(g_height);
 core::Camera camera(aspectRatio);
 glm::vec3 lightPos = glm::vec3(0.0f, 3.0f, 5.0f);
 glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-core::LightObject LO("lightObject",lightPos, lightColor, 10.0f);
 GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
 core::InputHandler inputHandler;
-core::modelRenderer model_renderer(0, &LO, &camera, &drawMode);
-core::Scene scene1;
-core::Scene scene2;
+core::modelRenderer model_renderer(0, &camera, &drawMode);
+core::Scene scene1(0);
+core::Scene scene2(1);
+core::Scene* ActiveScene = &scene1;
 //check renderdoc
 //framebuffer
     unsigned int framebuffer;
@@ -193,6 +193,7 @@ void ImGuiTab(core::LightObject* lightObject)
             float newIntensity = lightObject->GetIntensity();
             if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
                 lightObject->SetIntensity(newIntensity);
+                lightObject->transform.SetScale(glm::vec3(newIntensity/10));
             }
             ImGui::TreePop();
         }
@@ -200,7 +201,8 @@ void ImGuiTab(core::LightObject* lightObject)
     }
 }
 
-int main() {
+int main()
+{
     glfwInit();
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -305,7 +307,7 @@ int main() {
     glDeleteShader(fbVertexShader);
     glDeleteShader(fbFragmentShader);
 
-    #pragma region load models ---
+#pragma region load models ---
     core::Mesh quad = core::Mesh::generateQuad();
     core::Model quadModel({quad});
     quadModel.transform.Translate(glm::vec3(0,0,-5));
@@ -347,30 +349,34 @@ int main() {
     // lightSphere.scale(glm::vec3(5, 5, 1));
 
     //set positions
-        // suzanne2->transform.Translate(glm::vec3(3,0,1));
-        lightTestSphere->transform.Translate(glm::vec3(-8,0,1));
-        lightTestSphere2->transform.Translate(glm::vec3(8,0,1));
-        lightTestSphere3->transform.Translate(glm::vec3(0,8,1));
-        lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
-        // cube->transform.Translate(glm::vec3(5,0,2));
+    // suzanne2->transform.Translate(glm::vec3(3,0,1));
+    lightTestSphere->transform.Translate(glm::vec3(-8,0,1));
+    lightTestSphere2->transform.Translate(glm::vec3(8,0,1));
+    lightTestSphere3->transform.Translate(glm::vec3(0,8,1));
+    lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
+    // cube->transform.Translate(glm::vec3(5,0,2));
 
+    core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
     core::LightObject* lightObject1 = scene1.Instantiate(LO);
     lightObject1->SetName("LightObject1");
+    lightObject1->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    lightObject1->transform.Translate(glm::vec3(5,0,0));
+    lightObject1->transform.SetScale(glm::vec3(lightObject1->GetIntensity()/10));
     model_renderer.AddLightObject(lightObject1);
     core::LightObject* lightObject2 = scene1.Instantiate(LO);
     lightObject2->SetName("LightObject2");
+    lightObject2->SetColor(glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
+    lightObject2->transform.Translate(glm::vec3(-5,0,0));
+    lightObject2->transform.SetScale(glm::vec3(lightObject2->GetIntensity()/10));
     model_renderer.AddLightObject(lightObject2);
     core::LightObject* lightObject3 = scene1.Instantiate(LO);
     lightObject3->SetName("LightObject3");
+    lightObject3->transform.SetScale(glm::vec3(lightObject3->GetIntensity()/10));
     model_renderer.AddLightObject(lightObject3);
-
-    core::Model* lightObjectModel1 = scene1.Instantiate(LTS);
-    core::Model* lightObjectModel2 = scene1.Instantiate(LTS);
-    core::Model* lightObjectModel3 = scene1.Instantiate(LTS);
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({quad});
-    #pragma  endregion
+#pragma  endregion
 
     camera.UpdateCameraVectors();
 
@@ -427,7 +433,7 @@ int main() {
         ImGui::BeginTabBar("Hierarchy");
         if (ImGui::BeginTabItem("Models")) {
             int i = 0;
-            for (const auto& model : scene1.modelList) {
+            for (const auto& model : ActiveScene->modelList) {
                 ImGui::PushID(i);
                 ImGuiTab(model.get());
                 ImGui::PopID();
@@ -437,7 +443,7 @@ int main() {
         }
         if (ImGui::BeginTabItem("Lighting")) {
             int i = 0;
-            for (const auto& lightObject : scene1.lightList) {
+            for (const auto& lightObject : ActiveScene->lightList) {
                 ImGui::PushID(i);
                 ImGuiTab(lightObject.get());
                 ImGui::PopID();
@@ -467,47 +473,39 @@ int main() {
         ImGui::End();
 
         processInput(window);
-
-        suzanne->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-        suzanne2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
-        suzanne2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-        cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
-
         glfwGetCursorPos(window, &Xpos, &Ypos);
 
+        if (ActiveScene->id == scene1.id) {
+            suzanne->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            suzanne2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
+            suzanne2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
 
-        glUseProgram(textureShaderProgram);
-        glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(textureUniform, 0);
-        glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
-        quadModel.render(drawMode);
-        glBindVertexArray(0);
-        glActiveTexture(GL_TEXTURE0);
+            glUseProgram(textureShaderProgram);
+            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
+            glActiveTexture(GL_TEXTURE0);
+            glUniform1i(textureUniform, 0);
+            glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
+            quadModel.render(drawMode);
+            glBindVertexArray(0);
+            glActiveTexture(GL_TEXTURE0);
+        }
+        else if (ActiveScene->id == scene2.id) {
 
+        }
 
         //first model(monke)
-        glm::mat4 offsetMatrix = glm::mat4(1,0,0,0,
-                                            0,1,0,0,
-                                            0,0,1,0,
-                                            0,0,0,1);
-
         model_renderer.SetModelShaderProgram(modelShaderProgram);
 
-        model_renderer.DrawModel(*suzanne, offsetMatrix, suzanne->material.GetSpecularIntensity());
-        model_renderer.DrawModel(*suzanne2, offsetMatrix, suzanne->material.GetSpecularIntensity());
-        // my own added model and shaders
-        model_renderer.DrawModel(*cube, offsetMatrix, cube->material.GetSpecularIntensity());
-        model_renderer.DrawModel(*lightTestSphere, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
-        model_renderer.DrawModel(*lightTestSphere2, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
-        model_renderer.DrawModel(*lightTestSphere3, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
-        model_renderer.DrawModel(*lightTestSphere4, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
+        for (const auto &model : ActiveScene->modelList) {
+            model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
+        }
 
         model_renderer.SetModelShaderProgram(lightShaderProgram);
-        model_renderer.DrawLight(*lightObject1, *lightObjectModel1);
-        model_renderer.DrawLight(*lightObject2, *lightObjectModel2);
-        model_renderer.DrawLight(*lightObject3, *lightObjectModel3);
 
+        for (const auto &light : ActiveScene->lightList) {
+            model_renderer.DrawLight(*light);
+        }
 
         // second pass framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default
