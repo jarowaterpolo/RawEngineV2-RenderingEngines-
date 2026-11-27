@@ -56,9 +56,14 @@ namespace core {
     {
         return glm::lookAt(transform.getPosition(),transform.getPosition() + forward, up);
     }
-    glm::mat4 Camera::GetProjectionMatrix(float aspectRatio) const
+    glm::mat4 Camera::GetProjectionMatrix() const
     {
         return glm::perspective(glm::radians(FOV), aspectRatio, clipNear, clipFar);
+    }
+
+    void Camera::ChangeAspectRatio(float aspectRatio)
+    {
+        this->aspectRatio = aspectRatio;
     }
     void Camera::UpdateCameraVectors()
     {

@@ -12,7 +12,8 @@
 #include "LightObject.h"
 #include "InputHandler.h"
 #include "modelRenderer.h"
-#include <list>
+#include "PostProcessing.h"
+#include "Scene.h"
 
 //#define MAC_CLION
 #define VSTUDIO
@@ -39,14 +40,14 @@ float aspectRatio = float(g_width) / float(g_height);
 core::Camera camera(aspectRatio);
 glm::vec3 lightPos = glm::vec3(0.0f, 3.0f, 5.0f);
 glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-core::LightObject lightObject(lightPos, lightColor);
+core::LightObject lightObject(lightPos, lightColor, 10.0f);
 GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
 core::InputHandler inputHandler;
-core::modelRenderer model_renderer(0, &lightObject, &camera, aspectRatio, &drawMode);
-std::list<core::Model> modelList;
-core::Model* Instantiate(core::Model);
+core::modelRenderer model_renderer(0, &lightObject, &camera, &drawMode);
+core::Scene scene1;
+core::Scene scene2;
 //check renderdoc
 //framebuffer
     unsigned int framebuffer;
@@ -56,6 +57,7 @@ glm::ivec4 framebufferEffects;
 int effectAmount = 6;
 glm::vec4 framebufferAdditionColor = glm::vec4(0.0f,0.0f,0.2f,0.0f);
 glm::vec4 framebufferMultColor = glm::vec4(1.0f,1.0f,0.2f,1.0f);
+core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
 //unsigned int fbo;
 //glGenFramebuffers(1, &fbo);
 //glBindFrameBuffer(GL_FRAMEBUFFER, fbo);
@@ -109,6 +111,7 @@ void framebufferSizeCallback(GLFWwindow *window,
     g_height = height;
     glViewport(0, 0, width, height);
     aspectRatio = float(g_width) / float(g_height);
+    camera.ChangeAspectRatio(aspectRatio);
     CreateFrameBuffers();
 }
 
@@ -220,6 +223,9 @@ int main() {
     const GLuint modelVertexShader = generateShader("shaders/modelVertex.vs", GL_VERTEX_SHADER);
     const GLuint fragmentShader = generateShader("shaders/fragment.fs", GL_FRAGMENT_SHADER);
     const GLuint textureShader = generateShader("shaders/texture.fs", GL_FRAGMENT_SHADER);
+
+    const GLuint lightVertexShader = generateShader("shaders/LightVertex.vs", GL_VERTEX_SHADER);
+    const GLuint lightFragmentShader = generateShader("shaders/LightFragment.fs", GL_FRAGMENT_SHADER);
     //frame buffer shaders
     const GLint fbVertexShader = generateShader("shaders/vertex.vs", GL_VERTEX_SHADER);
     const GLint fbFragmentShader = generateShader("shaders/fbFragment.fs", GL_FRAGMENT_SHADER);
@@ -244,6 +250,15 @@ int main() {
         glGetProgramInfoLog(textureShaderProgram, 512, NULL, infoLog);
         printf("Error! Making Shader Program: %s\n", infoLog);
     }
+    const unsigned int lightShaderProgram = glCreateProgram();
+    glAttachShader(lightShaderProgram, lightVertexShader);
+    glAttachShader(lightShaderProgram, lightFragmentShader);
+    glLinkProgram(lightShaderProgram);
+    glGetProgramiv(lightShaderProgram, GL_LINK_STATUS, &success);
+    if (!success) {
+        glGetProgramInfoLog(lightShaderProgram, 512, NULL, infoLog);
+        printf("Error! Making Shader Program: %s\n", infoLog);
+    }
 
     //framebuffer program
     const unsigned int frameBufferShaderProgram = glCreateProgram();
@@ -256,9 +271,13 @@ int main() {
         printf("Error! Making Shader Program: %s\n", infoLog);
     }
 
+
     glDeleteShader(modelVertexShader);
     glDeleteShader(fragmentShader);
     glDeleteShader(textureShader);
+
+    glDeleteShader(fbVertexShader);
+    glDeleteShader(fbFragmentShader);
 
     #pragma region load models ---
     core::Mesh quad = core::Mesh::generateQuad();
@@ -269,8 +288,8 @@ int main() {
     quadModel.SetName("QuadModel");
 
     core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
-    core::Model* suzanne = Instantiate(suz);
-    core::Model* suzanne2 = Instantiate(suz);
+    core::Model* suzanne = scene1.Instantiate(suz);
+    core::Model* suzanne2 = scene1.Instantiate(suz);
     suzanne->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
     suzanne2->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
@@ -282,15 +301,15 @@ int main() {
     //my own model
     // core::Model cube = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEngines2.obj");
     core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
-    core::Model* cube = Instantiate(box);
+    core::Model* cube = scene1.Instantiate(box);
     cube->material.SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
     cube->SetName("Cube");
 
     core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
-    core::Model* lightTestSphere = Instantiate(LTS);
-    core::Model* lightTestSphere2 = Instantiate(LTS);
-    core::Model* lightTestSphere3 = Instantiate(LTS);
-    core::Model* lightTestSphere4 = Instantiate(LTS);
+    core::Model* lightTestSphere = scene1.Instantiate(LTS);
+    core::Model* lightTestSphere2 = scene1.Instantiate(LTS);
+    core::Model* lightTestSphere3 = scene1.Instantiate(LTS);
+    core::Model* lightTestSphere4 = scene1.Instantiate(LTS);
     lightTestSphere->SetName("LightTestSphere");
     lightTestSphere2->SetName("LightTestSphere2");
     lightTestSphere3->SetName("LightTestSphere3");
@@ -309,6 +328,8 @@ int main() {
         lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
         // cube->transform.Translate(glm::vec3(5,0,2));
 
+    core::Model* lightObjectModel = scene1.Instantiate(LTS);
+    lightObjectModel->material.SetColor(glm::vec4(0,1,1,1));
 
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
@@ -370,7 +391,7 @@ int main() {
         ImGui::BeginTabBar("Hierarchy");
         if (ImGui::BeginTabItem("Models")) {
             int i = 0;
-            for (core::Model& model : modelList) {
+            for (core::Model& model : scene1.modelList) {
                 ImGui::PushID(i);
                 ImGuiTab(&model);
                 ImGui::PopID();
@@ -378,22 +399,26 @@ int main() {
             }
             ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
-
-        ImGui::BeginTabBar("Lightining");
-        if (ImGui::BeginTabItem("My Light")) {
+        if (ImGui::BeginTabItem("Lighting")) {
             glm::vec3 newPos = lightObject.transform.getPosition();
             if (ImGui::DragFloat3("Light Position:", value_ptr(newPos))) {
                 lightObject.transform.SetPosition(newPos);
                 model_renderer.UpdateLightObject(&lightObject);
             }
+            float newIntensity = lightObject.GetIntensity();
+            if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
+                lightObject.SetIntensity(newIntensity);
+                model_renderer.UpdateLightObject(&lightObject);
+            }
+            glm::vec4 newColor = lightObject.GetColor();
+            if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
+                lightObject.SetColor(newColor);
+                model_renderer.UpdateLightObject(&lightObject);
+            }
             // ImGui::PopID();
             ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
-
-        ImGui::BeginTabBar("FrameBuffers");
-        if (ImGui::BeginTabItem("My FrameBuffer")) {
+        if (ImGui::BeginTabItem("FrameBuffers")) {
             if (ImGui::InputInt4("Iteration:", glm::value_ptr(framebufferEffects))) {
                 framebufferEffects[0] = std::clamp(framebufferEffects[0], 0, effectAmount);
                 framebufferEffects[1] = std::clamp(framebufferEffects[1], 0, effectAmount);
@@ -425,7 +450,7 @@ int main() {
 
 
         glUseProgram(textureShaderProgram);
-        glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix(aspectRatio) * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
+        glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
         glActiveTexture(GL_TEXTURE0);
         glUniform1i(textureUniform, 0);
         glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
@@ -451,6 +476,9 @@ int main() {
         model_renderer.DrawModel(*lightTestSphere2, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
         model_renderer.DrawModel(*lightTestSphere3, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
         model_renderer.DrawModel(*lightTestSphere4, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
+
+        model_renderer.SetModelShaderProgram(lightShaderProgram);
+        model_renderer.DrawLight(lightObject, *lightObjectModel);
 
 
         // second pass framebuffer
@@ -486,10 +514,4 @@ int main() {
 
     glfwTerminate();
     return 0;
-}
-
-core::Model* Instantiate(core::Model model)
-{
-    modelList.push_back(model);
-    return &modelList.back();
 }

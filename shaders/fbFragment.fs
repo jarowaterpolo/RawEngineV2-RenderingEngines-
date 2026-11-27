@@ -2,12 +2,14 @@
 out vec4 FragColor;
 in vec3 fNor;
 in vec2 uv;
+//Pass1
 uniform sampler2D scene;
 uniform vec4 additionColor;
 uniform vec4 multColor;
 uniform ivec4 effects;
 int steps = 4;
 
+//region EffectFunctions
 vec4 AddColor(vec4 startColor){
     return startColor + additionColor;
 }
@@ -108,6 +110,8 @@ vec4 DoEffect(vec4 color, int i){
     }
     return color;
 }
+//endregion
+
 void main()
 {
     vec4 diffuse = texture(scene, uv);

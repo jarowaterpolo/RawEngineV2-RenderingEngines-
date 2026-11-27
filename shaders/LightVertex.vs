@@ -2,19 +2,15 @@
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNor;
 layout (location = 2) in vec2 aUv;
-uniform mat4 mvpMatrix2;
-uniform mat4 mMatrix;
+uniform mat4 mvpMatrix;
 out vec3 fPos;
 out vec3 fNor;
 out vec2 uv;
 
 
 void main() {
-//  fPos = aPos;
-  float scaling = 0.5f;
-  vec3 scaledPos = aPos * scaling;
-  fPos = scaledPos;
+  fPos = aPos;
   fNor = aNor;
   uv = aUv;
-  gl_Position = mvpMatrix2 * vec4(scaledPos, 1.0);
+  gl_Position = mvpMatrix * vec4(fPos, 1.0);
 }

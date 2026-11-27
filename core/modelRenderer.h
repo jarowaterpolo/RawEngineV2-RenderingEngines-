@@ -15,7 +15,6 @@ namespace core {
             LightObject* lightObject;
             Camera* camera;
             GLenum* drawMode;
-            float aspectRatio;
 
             //color
             GLint uniformColorLocation;
@@ -28,15 +27,14 @@ namespace core {
             GLint light0ambientIntensityUniformLocation;
             GLint light0cameraPositionUniformLocation;
             GLint light0specularIntensityUniformLocation;
+            GLint light0IntensityUniformLocation;
 
         public:
-            modelRenderer(unsigned int modelShaderProgram, LightObject* lightObject, Camera* camera, float aspectRatio, GLenum* drawMode);
-            void SetAspectRatio(float aspectRatio);
-            void SetDrawMode(GLenum* drawMode);
+            modelRenderer(unsigned int modelShaderProgram, LightObject* lightObject, Camera* camera, GLenum* drawMode);
             void SetModelShaderProgram(unsigned int modelShaderProgram);
-            void SetCamera(Camera camera);
             void UpdateLightObject(LightObject* lightObject);
             void DrawModel(Model& model, glm::mat4 offsetMatrix, float specularIntensity);
+            void DrawLight(LightObject& lightObject, Model& model);
     };
 }
 

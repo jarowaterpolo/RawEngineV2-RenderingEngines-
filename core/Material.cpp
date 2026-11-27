@@ -15,7 +15,7 @@ namespace core {
     }
     void Material::SetColor(glm::vec4 color)
     {
-        printf("Old color (%f,%f,%f) -> new Color (%f,%f,%f) \n", this->color.r, this->color.g, this->color.b, color.r, color.g, color.b);
+        // printf("Old color (%f,%f,%f) -> new Color (%f,%f,%f) \n", this->color.r, this->color.g, this->color.b, color.r, color.g, color.b);
         this->color = color;
     }
     void Material::SetSpecularIntensity(float specularIntensity)

@@ -31,6 +31,12 @@ set(IMGUI_SOURCES
         core/modelRenderer.h
         core/Material.cpp
         core/Material.h
+        core/PostProcessing.cpp
+        core/PostProcessing.h
+        core/ColorEffect.cpp
+        core/ColorEffect.h
+        core/Scene.cpp
+        core/Scene.h
 )
 
 add_executable(RawEngine core/main.cpp

@@ -11,13 +11,17 @@
 namespace core {
         class LightObject : public Object {
         private:
-                glm::vec4 color{};
+                glm::vec4 color;
+                float intensity;
         public:
-                LightObject(glm::vec3 position, glm::vec3 color);
+                LightObject(glm::vec3 position, glm::vec3 color, float intensity);
                 ~LightObject();
                 LightObject& operator=(const LightObject &anotherLightObject);
+                void SetColor(glm::vec4 newColor);
+                void SetIntensity(float intensity);
                 glm::vec3 GetPos()const;
                 glm::vec4 GetColor()const;
+                float GetIntensity()const;
         };
 }
 

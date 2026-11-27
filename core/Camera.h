@@ -40,8 +40,9 @@ namespace core {
         glm::vec3 GetRight() const;
         glm::vec3 GetUp() const;
         glm::mat4 GetViewMatrix() const;
-        glm::mat4 GetProjectionMatrix(float aspectRatio) const;
+        glm::mat4 GetProjectionMatrix() const;
 
+        void ChangeAspectRatio(float aspectRatio);
         void Rotate(glm::vec3 angleDegrees);
         void Translate(glm::vec3 translationDirection, float currentInput);
         void UpdateCameraVectors();
