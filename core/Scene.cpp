@@ -5,6 +5,11 @@
 #include "Scene.h"
 
 namespace core {
+    LightObject* Scene::Instantiate(LightObject lightObject)
+    {
+        lightList.push_back(lightObject);
+        return &lightList.back();
+    }
     Model* Scene::Instantiate(Model model)
     {
         modelList.push_back(model);

@@ -40,12 +40,12 @@ float aspectRatio = float(g_width) / float(g_height);
 core::Camera camera(aspectRatio);
 glm::vec3 lightPos = glm::vec3(0.0f, 3.0f, 5.0f);
 glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-core::LightObject lightObject(lightPos, lightColor, 10.0f);
+core::LightObject LO(lightPos, lightColor, 10.0f);
 GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
 core::InputHandler inputHandler;
-core::modelRenderer model_renderer(0, &lightObject, &camera, &drawMode);
+core::modelRenderer model_renderer(0, &LO, &camera, &drawMode);
 core::Scene scene1;
 core::Scene scene2;
 //check renderdoc
@@ -171,6 +171,35 @@ void ImGuiTab(core::Model* model)
             }
             ImGui::TreePop();
         }
+    }
+}
+void ImGuiTab(core::LightObject* lightObject)
+{
+    if (ImGui::CollapsingHeader(lightObject->GetName().c_str()))
+    {
+        if (ImGui::TreeNode("Transform")) {
+            glm::vec3 newPos = lightObject->transform.getPosition();
+            if (ImGui::DragFloat3("Position", value_ptr(newPos)))
+            {
+                lightObject->transform.SetPosition(newPos);
+                model_renderer.UpdateLightObject(lightObject);
+            }
+            ImGui::TreePop();
+        }
+        if (ImGui::TreeNode("Material")) {
+            glm::vec4 newColor = lightObject->GetColor();
+            if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
+                lightObject->SetColor(newColor);
+                model_renderer.UpdateLightObject(lightObject);
+            }
+            float newIntensity = lightObject->GetIntensity();
+            if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
+                lightObject->SetIntensity(newIntensity);
+                model_renderer.UpdateLightObject(lightObject);
+            }
+            ImGui::TreePop();
+        }
+
     }
 }
 
@@ -328,9 +357,16 @@ int main() {
         lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
         // cube->transform.Translate(glm::vec3(5,0,2));
 
-    core::Model* lightObjectModel = scene1.Instantiate(LTS);
-    lightObjectModel->material.SetColor(glm::vec4(0,1,1,1));
+    core::LightObject* lightObject1 = scene1.Instantiate(LO);
+    lightObject1->SetName("LightObject1");
+    core::LightObject* lightObject2 = scene1.Instantiate(LO);
+    lightObject2->SetName("LightObject2");
+    core::LightObject* lightObject3 = scene1.Instantiate(LO);
+    lightObject3->SetName("LightObject3");
 
+    core::Model* lightObjectModel1 = scene1.Instantiate(LTS);
+    core::Model* lightObjectModel2 = scene1.Instantiate(LTS);
+    core::Model* lightObjectModel3 = scene1.Instantiate(LTS);
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({quad});
@@ -400,22 +436,13 @@ int main() {
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Lighting")) {
-            glm::vec3 newPos = lightObject.transform.getPosition();
-            if (ImGui::DragFloat3("Light Position:", value_ptr(newPos))) {
-                lightObject.transform.SetPosition(newPos);
-                model_renderer.UpdateLightObject(&lightObject);
+            int i = 0;
+            for (core::LightObject& lightObject : scene1.lightList) {
+                ImGui::PushID(i);
+                ImGuiTab(&lightObject);
+                ImGui::PopID();
+                i++;
             }
-            float newIntensity = lightObject.GetIntensity();
-            if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
-                lightObject.SetIntensity(newIntensity);
-                model_renderer.UpdateLightObject(&lightObject);
-            }
-            glm::vec4 newColor = lightObject.GetColor();
-            if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
-                lightObject.SetColor(newColor);
-                model_renderer.UpdateLightObject(&lightObject);
-            }
-            // ImGui::PopID();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("FrameBuffers")) {
@@ -466,7 +493,7 @@ int main() {
                                             0,0,0,1);
 
         model_renderer.SetModelShaderProgram(modelShaderProgram);
-        model_renderer.UpdateLightObject(&lightObject);
+        model_renderer.UpdateLightObject(lightObject1);
 
         model_renderer.DrawModel(*suzanne, offsetMatrix, suzanne->material.GetSpecularIntensity());
         model_renderer.DrawModel(*suzanne2, offsetMatrix, suzanne->material.GetSpecularIntensity());
@@ -478,7 +505,9 @@ int main() {
         model_renderer.DrawModel(*lightTestSphere4, offsetMatrix, lightTestSphere->material.GetSpecularIntensity());
 
         model_renderer.SetModelShaderProgram(lightShaderProgram);
-        model_renderer.DrawLight(lightObject, *lightObjectModel);
+        model_renderer.DrawLight(*lightObject1, *lightObjectModel1);
+        model_renderer.DrawLight(*lightObject1, *lightObjectModel2);
+        model_renderer.DrawLight(*lightObject1, *lightObjectModel3);
 
 
         // second pass framebuffer
