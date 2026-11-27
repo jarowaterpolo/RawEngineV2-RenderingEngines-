@@ -18,32 +18,39 @@ struct Light{
 };
 
 uniform Light lights[20];
-//uniform int lightsAmount;
+uniform int lightsAmount;
 
 void main()
 {
+    vec4 result = vec4(0,0,0,1);
+    for (int i = 0; i < lightsAmount; i++) {
+        //d
+        vec3 direction = fPos - lights[i].position;
+        //        direction = normalize(direction);
+        vec3 normal = fNor;
+        //        normal = normalize(normal);
+        vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor * lights[i].lightIntensity;
+        //s
+        vec3 reflectedRay = reflect(-normalize(direction), normal);
+        vec3 view = normalize(fPos - lights[i].cameraPos);
+        vec4 sCol = vec4(1, 1, 1, 1);
+        //    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color * uniformColor;
+        vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[i].specularIntensity) * lights[i].color;
+
+        vec4 attenuation = (diffuseColor + specularColor) / (1 + 0.5 * length(-direction) + 0.2 * pow(length(-direction), 2));
+
+        result += attenuation;
+    }
+    result.a = 1;
     vec3 T_normal = texture(normalMap, uv).rgb;
     T_normal = normalize(T_normal * 2.0 - 1.0);
 
     //a
     vec4 ambientColor = lights[0].ambientIntensity * uniformColor;
     ambientColor.a = 1.0f;
-    //d
-    vec3 direction = fPos - lights[0].position;
-//        direction = normalize(direction);
-    vec3 normal = fNor;
-//        normal = normalize(normal);
-    vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[0].color * uniformColor * lights[0].lightIntensity;
-    //s
-    vec3 reflectedRay = reflect(-normalize(direction), normal);
-    vec3 view = normalize(fPos - lights[0].cameraPos);
-    vec4 sCol = vec4(1,1,1,1);
-//    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color * uniformColor;
-    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color;
 
-    vec4 attenuation = (diffuseColor + specularColor) / (1 + 0.5 * length(-direction) + 0.2 * pow(length(-direction),2));
-
-    FragColor = ambientColor + attenuation;
+    FragColor = ambientColor + result;
+//    FragColor = clamp(result + ambientColor,0,1);
 //    FragColor = lights[0].color;
 //    FragColor = lights[0].position;
 //    FragColor = ambientColor;

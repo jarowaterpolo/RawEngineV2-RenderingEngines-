@@ -14,7 +14,7 @@ namespace core {
                 glm::vec4 color;
                 float intensity;
         public:
-                LightObject(glm::vec3 position, glm::vec3 color, float intensity);
+                LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity);
                 ~LightObject();
                 LightObject& operator=(const LightObject &anotherLightObject);
                 void SetColor(glm::vec4 newColor);

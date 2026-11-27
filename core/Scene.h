@@ -4,16 +4,18 @@
 
 #ifndef RAWENGINE_SCENE_H
 #define RAWENGINE_SCENE_H
+#include <memory>
+
 #include "LightObject.h"
 #include "model.h"
 
 namespace core {
     class Scene {
         public:
-        std::list<LightObject> lightList;
-        LightObject* Instantiate(LightObject);
-        std::list<Model> modelList;
-        Model* Instantiate(Model);
+        std::vector<std::unique_ptr<LightObject>> lightList;
+        LightObject* Instantiate(LightObject light);
+        std::vector<std::unique_ptr<Model>> modelList;
+        Model* Instantiate(Model model);
     };
 }
 

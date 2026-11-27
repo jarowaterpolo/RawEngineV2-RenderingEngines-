@@ -11,7 +11,7 @@
 namespace core {
     class Object {
     protected:
-        std::string name;
+        std::string name = "noName";
     public:
         Transform transform;
         Material material;

@@ -7,12 +7,12 @@
 namespace core {
     LightObject* Scene::Instantiate(LightObject lightObject)
     {
-        lightList.push_back(lightObject);
-        return &lightList.back();
+        lightList.push_back(std::make_unique<LightObject>(std::move(lightObject)));
+        return lightList.back().get();
     }
     Model* Scene::Instantiate(Model model)
     {
-        modelList.push_back(model);
-        return &modelList.back();
+        modelList.push_back(std::make_unique<Model>(std::move(model)));
+        return modelList.back().get();
     }
 }

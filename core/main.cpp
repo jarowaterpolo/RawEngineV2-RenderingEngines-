@@ -40,7 +40,7 @@ float aspectRatio = float(g_width) / float(g_height);
 core::Camera camera(aspectRatio);
 glm::vec3 lightPos = glm::vec3(0.0f, 3.0f, 5.0f);
 glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-core::LightObject LO(lightPos, lightColor, 10.0f);
+core::LightObject LO("lightObject",lightPos, lightColor, 10.0f);
 GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
@@ -182,7 +182,6 @@ void ImGuiTab(core::LightObject* lightObject)
             if (ImGui::DragFloat3("Position", value_ptr(newPos)))
             {
                 lightObject->transform.SetPosition(newPos);
-                model_renderer.UpdateLightObject(lightObject);
             }
             ImGui::TreePop();
         }
@@ -190,12 +189,10 @@ void ImGuiTab(core::LightObject* lightObject)
             glm::vec4 newColor = lightObject->GetColor();
             if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
                 lightObject->SetColor(newColor);
-                model_renderer.UpdateLightObject(lightObject);
             }
             float newIntensity = lightObject->GetIntensity();
             if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
                 lightObject->SetIntensity(newIntensity);
-                model_renderer.UpdateLightObject(lightObject);
             }
             ImGui::TreePop();
         }
@@ -359,10 +356,13 @@ int main() {
 
     core::LightObject* lightObject1 = scene1.Instantiate(LO);
     lightObject1->SetName("LightObject1");
+    model_renderer.AddLightObject(lightObject1);
     core::LightObject* lightObject2 = scene1.Instantiate(LO);
     lightObject2->SetName("LightObject2");
+    model_renderer.AddLightObject(lightObject2);
     core::LightObject* lightObject3 = scene1.Instantiate(LO);
     lightObject3->SetName("LightObject3");
+    model_renderer.AddLightObject(lightObject3);
 
     core::Model* lightObjectModel1 = scene1.Instantiate(LTS);
     core::Model* lightObjectModel2 = scene1.Instantiate(LTS);
@@ -427,9 +427,9 @@ int main() {
         ImGui::BeginTabBar("Hierarchy");
         if (ImGui::BeginTabItem("Models")) {
             int i = 0;
-            for (core::Model& model : scene1.modelList) {
+            for (const auto& model : scene1.modelList) {
                 ImGui::PushID(i);
-                ImGuiTab(&model);
+                ImGuiTab(model.get());
                 ImGui::PopID();
                 i++;
             }
@@ -437,9 +437,9 @@ int main() {
         }
         if (ImGui::BeginTabItem("Lighting")) {
             int i = 0;
-            for (core::LightObject& lightObject : scene1.lightList) {
+            for (const auto& lightObject : scene1.lightList) {
                 ImGui::PushID(i);
-                ImGuiTab(&lightObject);
+                ImGuiTab(lightObject.get());
                 ImGui::PopID();
                 i++;
             }
@@ -493,7 +493,6 @@ int main() {
                                             0,0,0,1);
 
         model_renderer.SetModelShaderProgram(modelShaderProgram);
-        model_renderer.UpdateLightObject(lightObject1);
 
         model_renderer.DrawModel(*suzanne, offsetMatrix, suzanne->material.GetSpecularIntensity());
         model_renderer.DrawModel(*suzanne2, offsetMatrix, suzanne->material.GetSpecularIntensity());

@@ -12,7 +12,7 @@ namespace core {
     class modelRenderer {
         private:
             unsigned int modelShaderProgram;
-            LightObject* lightObject;
+            std::vector<LightObject*> lightObjects;
             Camera* camera;
             GLenum* drawMode;
 
@@ -22,17 +22,18 @@ namespace core {
             GLint mvpMatrixUniform;
             GLint mMatrixUniform;
             //lighting
-            GLint light0colorUniformLocation;
-            GLint light0positionUniformLocation;
-            GLint light0ambientIntensityUniformLocation;
-            GLint light0cameraPositionUniformLocation;
-            GLint light0specularIntensityUniformLocation;
-            GLint light0IntensityUniformLocation;
+            GLint lightColorUniformLocation;
+            GLint lightPositionUniformLocation;
+            GLint lightAmbientIntensityUniformLocation;
+            GLint lightCameraPositionUniformLocation;
+            GLint lightSpecularIntensityUniformLocation;
+            GLint lightIntensityUniformLocation;
+            GLint lightsAmountUniformLocation;
 
         public:
             modelRenderer(unsigned int modelShaderProgram, LightObject* lightObject, Camera* camera, GLenum* drawMode);
             void SetModelShaderProgram(unsigned int modelShaderProgram);
-            void UpdateLightObject(LightObject* lightObject);
+            void AddLightObject(LightObject* lightObject);
             void DrawModel(Model& model, glm::mat4 offsetMatrix, float specularIntensity);
             void DrawLight(LightObject& lightObject, Model& model);
     };
