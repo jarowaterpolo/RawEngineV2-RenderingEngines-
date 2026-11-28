@@ -4,13 +4,39 @@
 
 #include "PostProcessing.h"
 #include <cstdio>
+#include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
 
 namespace core {
-    PostProcessing::PostProcessing(unsigned int framebuffer, unsigned int textureColorbuffer, unsigned int rbo, int windowWidth, int windowHeight) : framebuffer(framebuffer), textureColorbuffer(textureColorbuffer), rbo(rbo)
+    PostProcessing::PostProcessing(unsigned int framebuffer, unsigned int textureColorBuffer, unsigned int rbo, int windowWidth, int windowHeight) : framebuffer(framebuffer), textureColorBuffer(textureColorBuffer), rbo(rbo)
     {
         this->windowWidth = windowWidth;
         this->windowHeight = windowHeight;
+    }
+    void PostProcessing::SetWindowSize(int width, int height)
+    {
+        windowWidth = width;
+        windowHeight = height;
+    }
+
+    void PostProcessing::SetShaders(GLint vertex, GLint fragment)
+    {
+        fbVertexShader = vertex;
+        fbFragmentShader = fragment;
+    }
+
+    void PostProcessing::SetShaderProgram(unsigned int fbShaderProgram)
+    {
+        this->fbShaderProgram = fbShaderProgram;
+    }
+
+    void PostProcessing::SetUniforms()
+    {
+        //framebuffer locations
+        sceneTextureUniform = glGetUniformLocation(fbShaderProgram, "scene");
+        fbEffectsUniform = glGetUniformLocation(fbShaderProgram, "effects");
+        fbAdditionColorUniform = glGetUniformLocation(fbShaderProgram, "additionColor");
+        fbMultColorUniform = glGetUniformLocation(fbShaderProgram, "multColor");
     }
     void PostProcessing::CreateFrameBuffer()
     {
@@ -22,15 +48,18 @@ namespace core {
         //create texture color buffer
 
         // generate texture
-        glGenTextures(1, &textureColorbuffer);
-        glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
+        glGenTextures(1, &textureColorBuffer);
+        glBindTexture(GL_TEXTURE_2D, textureColorBuffer);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, windowWidth, windowHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        //
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glBindTexture(GL_TEXTURE_2D, 0);
 
         // attach it to currently bound framebuffer object
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorBuffer, 0);
 
         //create rendering buffer object
         glGenRenderbuffers(1, &rbo);
@@ -43,7 +72,33 @@ namespace core {
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
 
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-            printf("ERROR::FRAMEBUFFER:: Framebuffer is not complete! \n");
+            printf("ERROR::FRAMEBUFFER:: Framebuffer 1 is not complete! \n");
+
+        //create framebuffer
+        glGenFramebuffers(1, &framebuffer2);
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2);
+
+        //create texture color buffer
+
+        // generate texture
+        glGenTextures(1, &textureColorBuffer2);
+        glBindTexture(GL_TEXTURE_2D, textureColorBuffer2);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, windowWidth, windowHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        //
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        // attach it to currently bound framebuffer object
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorBuffer2, 0);
+
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            printf("ERROR::FRAMEBUFFER:: Framebuffer 2 is not complete! \n");
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
         //End frame buffer setup
@@ -56,22 +111,33 @@ namespace core {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // we're not using the stencil buffer now
         glEnable(GL_DEPTH_TEST);
     }
-    void PostProcessing::EffectPass()
+    void PostProcessing::EffectPass(Model& screenModel)
     {
+        glDisable(GL_DEPTH_TEST);
+        glUseProgram(fbShaderProgram);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(sceneTextureUniform, 0);
+        glUniform4fv(fbAdditionColorUniform, 1, glm::value_ptr(framebufferAdditionColor));
+        glUniform4fv(fbMultColorUniform, 1, glm::value_ptr(framebufferMultColor));
+
         // second pass framebuffer
-        glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2); // to the third pass(second effect pass)
+        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        glUniform4iv(fbEffectsUniform,1, glm::value_ptr(framebufferEffects));
+        //tell to use texture
+        glBindTexture(GL_TEXTURE_2D, textureColorBuffer);
+        screenModel.render(GL_TRIANGLES);
+
+        //third pass framebuffer
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to screen
         glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // glUseProgram(frameBufferShaderProgram);
-        // //tell to use texture
-        // glActiveTexture(GL_TEXTURE0);
-        // glUniform1i(sceneTextureUniform, 0);
-        // glUniform4iv(fbEffectsUniform,1, glm::value_ptr(framebufferEffects));
-        // // printf("iterations: %d\n", framebufferIteration);
-        // glUniform4fv(fbAdditionColorUniform, 1, glm::value_ptr(framebufferAdditionColor));
-        // glUniform4fv(fbMultColorUniform, 1, glm::value_ptr(framebufferMultColor));
-        glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-        // screenQuadModel.render(GL_TRIANGLES);
+        glUniform4iv(fbEffectsUniform,1, glm::value_ptr(framebufferEffects2));
+
+        glBindTexture(GL_TEXTURE_2D, textureColorBuffer2);
+        screenModel.render(GL_TRIANGLES);
     }
 }

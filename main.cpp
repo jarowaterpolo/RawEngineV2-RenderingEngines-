@@ -5,15 +5,15 @@
 #include <fstream>
 #include <sstream>
 #include <algorithm>
-#include "mesh.h"
-#include "assimpLoader.h"
-#include "texture.h"
-#include "Camera.h"
-#include "LightObject.h"
-#include "InputHandler.h"
-#include "modelRenderer.h"
-#include "PostProcessing.h"
-#include "Scene.h"
+#include "core/mesh.h"
+#include "core/assimpLoader.h"
+#include "core/texture.h"
+#include "core/Camera.h"
+#include "core/LightObject.h"
+#include "core/InputHandler.h"
+#include "core/modelRenderer.h"
+#include "core/PostProcessing.h"
+#include "core/Scene.h"
 
 //#define MAC_CLION
 #define VSTUDIO
@@ -53,49 +53,8 @@ core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
     unsigned int framebuffer;
     unsigned int textureColorbuffer;
     unsigned int rbo;
-glm::ivec4 framebufferEffects;
-int effectAmount = 6;
-glm::vec4 framebufferAdditionColor = glm::vec4(0.0f,0.0f,0.2f,0.0f);
-glm::vec4 framebufferMultColor = glm::vec4(1.0f,1.0f,0.2f,1.0f);
 core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
 
-
-void CreateFrameBuffers()
-{
-    //start framebuffer setup
-    //create framebuffer
-    glGenFramebuffers(1, &framebuffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-
-    //create texture color buffer
-
-    // generate texture
-    glGenTextures(1, &textureColorbuffer);
-    glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, g_width, g_height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    // attach it to currently bound framebuffer object
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
-
-    //create rendering buffer object
-    glGenRenderbuffers(1, &rbo);
-    glBindRenderbuffer(GL_RENDERBUFFER, rbo);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, g_width, g_height);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
-    //lookup stencil buffer
-
-    //attach to rbo
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
-
-    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        printf("ERROR::FRAMEBUFFER:: Framebuffer is not complete! \n");
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-    //End frame buffer setup
-}
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
@@ -114,7 +73,8 @@ void framebufferSizeCallback(GLFWwindow *window,
     glViewport(0, 0, width, height);
     aspectRatio = float(g_width) / float(g_height);
     camera.ChangeAspectRatio(aspectRatio);
-    CreateFrameBuffers();
+    postProcessingHandler.SetWindowSize(g_width, g_height);
+    postProcessingHandler.CreateFrameBuffer();
 }
 
 std::string readFileToString(const std::string &filePath) {
@@ -259,6 +219,8 @@ int main()
     //frame buffer shaders
     const GLint fbVertexShader = generateShader("shaders/vertex.vs", GL_VERTEX_SHADER);
     const GLint fbFragmentShader = generateShader("shaders/fbFragment.fs", GL_FRAGMENT_SHADER);
+
+    postProcessingHandler.SetShaders(fbVertexShader, fbFragmentShader);
 
     int success;
     char infoLog[512];
@@ -427,13 +389,10 @@ int main()
     GLint textureModelUniform = glGetUniformLocation(textureShaderProgram, "mvpMatrix");
     GLint textureUniform = glGetUniformLocation(textureShaderProgram, "text");
 
-    //framebuffer locations
-    GLint sceneTextureUniform = glGetUniformLocation(frameBufferShaderProgram, "scene");
-    GLint fbEffectsUniform = glGetUniformLocation(frameBufferShaderProgram, "effects");
-    GLint fbAdditionColorUniform = glGetUniformLocation(frameBufferShaderProgram, "additionColor");
-    GLint fbMultColorUniform = glGetUniformLocation(frameBufferShaderProgram, "multColor");
+    postProcessingHandler.SetShaderProgram(frameBufferShaderProgram);
+    postProcessingHandler.SetUniforms();
 
-    CreateFrameBuffers();
+    postProcessingHandler.CreateFrameBuffer();
 
     double currentTime = glfwGetTime();
     double finishFrameTime = 0.0;
@@ -441,11 +400,14 @@ int main()
     double Xpos, Ypos;
 
     while (!glfwWindowShouldClose(window)) {
-        // first pass of framebuffer
-        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // we're not using the stencil buffer now
-        glEnable(GL_DEPTH_TEST);
+
+        postProcessingHandler.ScenePass();
+
+        // // first pass of framebuffer
+        // glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        // glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+        // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // we're not using the stencil buffer now
+        // glEnable(GL_DEPTH_TEST);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -493,19 +455,25 @@ int main()
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("FrameBuffers")) {
-            if (ImGui::InputInt4("Iteration:", glm::value_ptr(framebufferEffects))) {
-                framebufferEffects[0] = std::clamp(framebufferEffects[0], 0, effectAmount);
-                framebufferEffects[1] = std::clamp(framebufferEffects[1], 0, effectAmount);
-                framebufferEffects[2] = std::clamp(framebufferEffects[2], 0, effectAmount);
-                framebufferEffects[3] = std::clamp(framebufferEffects[3], 0, effectAmount);
+            if (ImGui::InputInt4("Iteration/Pass1:", glm::value_ptr(postProcessingHandler.framebufferEffects))) {
+                postProcessingHandler.framebufferEffects[0] = std::clamp(postProcessingHandler.framebufferEffects[0], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[1] = std::clamp(postProcessingHandler.framebufferEffects[1], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[2] = std::clamp(postProcessingHandler.framebufferEffects[2], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[3] = std::clamp(postProcessingHandler.framebufferEffects[3], 0, postProcessingHandler.effectAmount);
             }
-            if (ImGui::ColorEdit3("AdditionColor:", glm::value_ptr(framebufferAdditionColor)))
-            {
-                framebufferAdditionColor.a = 1.0f;
+            if (ImGui::InputInt4("Iteration/Pass2:", glm::value_ptr(postProcessingHandler.framebufferEffects2))) {
+                postProcessingHandler.framebufferEffects2[0] = std::clamp(postProcessingHandler.framebufferEffects2[0], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[1] = std::clamp(postProcessingHandler.framebufferEffects2[1], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[2] = std::clamp(postProcessingHandler.framebufferEffects2[2], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[3] = std::clamp(postProcessingHandler.framebufferEffects2[3], 0, postProcessingHandler.effectAmount);
             }
-            if (ImGui::ColorEdit3("MultColor:", glm::value_ptr(framebufferMultColor)))
+            if (ImGui::ColorEdit3("AdditionColor:", glm::value_ptr(postProcessingHandler.framebufferAdditionColor)))
             {
-                framebufferMultColor.a = 1.0f;
+                postProcessingHandler.framebufferAdditionColor.a = 1.0f;
+            }
+            if (ImGui::ColorEdit3("MultColor:", glm::value_ptr(postProcessingHandler.framebufferMultColor)))
+            {
+                postProcessingHandler.framebufferMultColor.a = 1.0f;
             }
             // ImGui::PopID();
             ImGui::EndTabItem();
@@ -548,21 +516,7 @@ int main()
             model_renderer.DrawLight(*light);
         }
 
-        // second pass framebuffer
-        glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default
-        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        glUseProgram(frameBufferShaderProgram);
-        //tell to use texture
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(sceneTextureUniform, 0);
-        glUniform4iv(fbEffectsUniform,1, glm::value_ptr(framebufferEffects));
-        // printf("iterations: %d\n", framebufferIteration);
-        glUniform4fv(fbAdditionColorUniform, 1, glm::value_ptr(framebufferAdditionColor));
-        glUniform4fv(fbMultColorUniform, 1, glm::value_ptr(framebufferMultColor));
-        glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-        screenQuadModel.render(GL_TRIANGLES);
+        postProcessingHandler.EffectPass(screenQuadModel);
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

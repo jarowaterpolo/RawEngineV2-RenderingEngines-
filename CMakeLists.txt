@@ -39,7 +39,7 @@ set(IMGUI_SOURCES
         core/Scene.h
 )
 
-add_executable(RawEngine core/main.cpp
+add_executable(RawEngine main.cpp
         ${IMGUI_SOURCES}
         core/assimpLoader.cpp
         core/assimpLoader.h
