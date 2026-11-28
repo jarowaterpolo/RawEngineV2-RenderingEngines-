@@ -5,8 +5,10 @@
 #include "modelRenderer.h"
 
 namespace core {
-    modelRenderer::modelRenderer(unsigned int modelShaderProgram, Camera* camera, GLenum* drawMode) : modelShaderProgram(
-            modelShaderProgram), lightObjects(lightObjects), camera(camera)
+    modelRenderer::modelRenderer(unsigned int modelShaderProgram, Scene* scene, Camera* camera, GLenum* drawMode) : modelShaderProgram(
+            modelShaderProgram), ActiveScene(scene),
+    // lightObjects(lightObjects),
+    camera(camera)
     {
         this->drawMode = drawMode;
     }
@@ -16,9 +18,9 @@ namespace core {
         this->modelShaderProgram = modelShaderProgram;
     }
 
-    void modelRenderer::AddLightObject(LightObject *lightObject)
+    void modelRenderer::SetActiveScene(Scene* scene)
     {
-        lightObjects.push_back(lightObject);
+        this->ActiveScene = scene;
     }
 
     //drawModel
@@ -35,10 +37,10 @@ namespace core {
         glm::vec4 baseColor = model.material.GetColor();
         glUseProgram(modelShaderProgram);
         glUniform4f(uniformColorLocation, baseColor.r, baseColor.g, baseColor.b, 1);
-        glUniform1i(lightsAmountUniformLocation, 3);
+        glUniform1i(lightsAmountUniformLocation, ActiveScene->lightList.size());
 
         //lighting
-        for (int i = 0; i < lightObjects.size(); i++) {
+        for (int i = 0; i < ActiveScene->lightList.size(); i++) {
             std::string lightString = "lights["+std::to_string(i)+"].";
             lightColorUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "color").c_str());
             lightPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "position").c_str());
@@ -48,15 +50,15 @@ namespace core {
             lightIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightIntensity").c_str());
             //light
             if (lightColorUniformLocation != -1) {
-                glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(lightObjects[i]->GetColor()));
+                glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetColor()));
                 // printf("lightObject color = (%f,%f,%f,%f) \n", lightObject.GetColor().r, lightObject.GetColor().g, lightObject.GetColor().b, lightObject.GetColor().a);
                 // printf("%i set to color (%f,%f,%f,%f)\n", light0colorUniformLocation, lightObject.GetColor().r, lightObject.GetColor().g, lightObject.GetColor().b, lightObject.GetColor().a);
                 // printf("light pos = (%f,%f,%f) \n", lightObject->GetPos().x, lightObject->GetPos().y, lightObject->GetPos().z);
-                glUniform3fv(lightPositionUniformLocation, 1, glm::value_ptr(lightObjects[i]->GetPos()));
+                glUniform3fv(lightPositionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetPos()));
                 glUniform1f(lightAmbientIntensityUniformLocation, 0.2f);
                 glUniform3fv(lightCameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
                 glUniform1f(lightSpecularIntensityUniformLocation, specularIntensity);
-                glUniform1f(lightIntensityUniformLocation, lightObjects[i]->GetIntensity());
+                glUniform1f(lightIntensityUniformLocation, ActiveScene->lightList[i]->GetIntensity());
             }
         }
 

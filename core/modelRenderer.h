@@ -7,12 +7,13 @@
 #include "Camera.h"
 #include "LightObject.h"
 #include "model.h"
+#include "Scene.h"
 
 namespace core {
     class modelRenderer {
         private:
             unsigned int modelShaderProgram;
-            std::vector<LightObject*> lightObjects;
+            Scene* ActiveScene;
             Camera* camera;
             GLenum* drawMode;
 
@@ -31,9 +32,9 @@ namespace core {
             GLint lightsAmountUniformLocation;
 
         public:
-            modelRenderer(unsigned int modelShaderProgram, Camera* camera, GLenum* drawMode);
+            modelRenderer(unsigned int modelShaderProgram, Scene* scene, Camera* camera, GLenum* drawMode);
             void SetModelShaderProgram(unsigned int modelShaderProgram);
-            void AddLightObject(LightObject* lightObject);
+            void SetActiveScene(Scene* scene);
             void DrawModel(Model& model, float specularIntensity);
             void DrawLight(LightObject& lightObject);
     };

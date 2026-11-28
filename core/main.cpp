@@ -44,10 +44,10 @@ GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
 core::InputHandler inputHandler;
-core::modelRenderer model_renderer(0, &camera, &drawMode);
 core::Scene scene1(0);
 core::Scene scene2(1);
 core::Scene* ActiveScene = &scene1;
+core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
 //check renderdoc
 //framebuffer
     unsigned int framebuffer;
@@ -58,9 +58,7 @@ int effectAmount = 6;
 glm::vec4 framebufferAdditionColor = glm::vec4(0.0f,0.0f,0.2f,0.0f);
 glm::vec4 framebufferMultColor = glm::vec4(1.0f,1.0f,0.2f,1.0f);
 core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
-//unsigned int fbo;
-//glGenFramebuffers(1, &fbo);
-//glBindFrameBuffer(GL_FRAMEBUFFER, fbo);
+
 
 void CreateFrameBuffers()
 {
@@ -107,6 +105,10 @@ void processInput(GLFWwindow *window) {
 }
 void framebufferSizeCallback(GLFWwindow *window,
                              int width, int height) {
+    if (width == 0 || height == 0) {
+        return;
+    }
+
     g_width = width;
     g_height = height;
     glViewport(0, 0, width, height);
@@ -308,32 +310,33 @@ int main()
     glDeleteShader(fbFragmentShader);
 
 #pragma region load models ---
+    core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
+    core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
+    core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
+    core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
+#pragma region Scene1 ---
     core::Mesh quad = core::Mesh::generateQuad();
+    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
+
     core::Model quadModel({quad});
     quadModel.transform.Translate(glm::vec3(0,0,-5));
     quadModel.transform.Scale(glm::vec3(5, 5, 1));
     // quadModel.rotate(glm::vec3(0,0,1), glm::radians(180.0f));
     quadModel.SetName("QuadModel");
 
-    core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     core::Model* suzanne = scene1.Instantiate(suz);
     core::Model* suzanne2 = scene1.Instantiate(suz);
-    suzanne->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
-    suzanne2->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
-    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
     suzanne->SetName("Monke");
     suzanne2->SetName("Monke2");
+    suzanne->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
+    suzanne2->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
     suzanne->material.SetSpecularIntensity(1e6);
     suzanne2->material.SetSpecularIntensity(1e6);
 
-    //my own model
-    // core::Model cube = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEngines2.obj");
-    core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
     core::Model* cube = scene1.Instantiate(box);
     cube->material.SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
     cube->SetName("Cube");
 
-    core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
     core::Model* lightTestSphere = scene1.Instantiate(LTS);
     core::Model* lightTestSphere2 = scene1.Instantiate(LTS);
     core::Model* lightTestSphere3 = scene1.Instantiate(LTS);
@@ -346,36 +349,71 @@ int main()
     lightTestSphere2->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
     lightTestSphere3->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
     lightTestSphere4->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    // lightSphere.scale(glm::vec3(5, 5, 1));
 
-    //set positions
-    // suzanne2->transform.Translate(glm::vec3(3,0,1));
     lightTestSphere->transform.Translate(glm::vec3(-8,0,1));
     lightTestSphere2->transform.Translate(glm::vec3(8,0,1));
     lightTestSphere3->transform.Translate(glm::vec3(0,8,1));
     lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
-    // cube->transform.Translate(glm::vec3(5,0,2));
 
-    core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
     core::LightObject* lightObject1 = scene1.Instantiate(LO);
+    core::LightObject* lightObject2 = scene1.Instantiate(LO);
+    core::LightObject* lightObject3 = scene1.Instantiate(LO);
     lightObject1->SetName("LightObject1");
+    lightObject2->SetName("LightObject2");
+    lightObject3->SetName("LightObject3");
     lightObject1->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
     lightObject1->transform.Translate(glm::vec3(5,0,0));
     lightObject1->transform.SetScale(glm::vec3(lightObject1->GetIntensity()/10));
-    model_renderer.AddLightObject(lightObject1);
-    core::LightObject* lightObject2 = scene1.Instantiate(LO);
-    lightObject2->SetName("LightObject2");
     lightObject2->SetColor(glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
     lightObject2->transform.Translate(glm::vec3(-5,0,0));
     lightObject2->transform.SetScale(glm::vec3(lightObject2->GetIntensity()/10));
-    model_renderer.AddLightObject(lightObject2);
-    core::LightObject* lightObject3 = scene1.Instantiate(LO);
-    lightObject3->SetName("LightObject3");
     lightObject3->transform.SetScale(glm::vec3(lightObject3->GetIntensity()/10));
-    model_renderer.AddLightObject(lightObject3);
 
+#pragma endregion
+#pragma region Scene2 ---
+    core::Model* lightTestSphere5 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere6 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere7 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere8 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere9 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere10 = scene2.Instantiate(LTS);
+    core::Model* lightTestSphere11 = scene2.Instantiate(LTS);
+
+    lightTestSphere5->SetName("LightTestSphere5");
+    lightTestSphere6->SetName("LightTestSphere6");
+    lightTestSphere7->SetName("LightTestSphere7");
+    lightTestSphere8->SetName("LightTestSphere8");
+    lightTestSphere9->SetName("LightTestSphere9");
+    lightTestSphere10->SetName("LightTestSphere10");
+    lightTestSphere11->SetName("LightTestSphere11");
+
+    lightTestSphere5->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere6->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere7->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere8->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere9->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere10->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere11->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+
+    lightTestSphere5->transform.Translate(glm::vec3(-2,1,0));
+    lightTestSphere6->transform.Translate(glm::vec3(2,1,0));
+    lightTestSphere7->transform.Translate(glm::vec3(-3,-4,0));
+    lightTestSphere8->transform.Translate(glm::vec3(-1.5,-4.5,0));
+    lightTestSphere9->transform.Translate(glm::vec3(0,-5,0));
+    lightTestSphere10->transform.Translate(glm::vec3(1.5,-4.5,0));
+    lightTestSphere11->transform.Translate(glm::vec3(3,-4,0));
+
+    core::LightObject* lightObject4 = scene2.Instantiate(LO);
+    lightObject4->SetName("LightObject4");
+    lightObject4->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    lightObject4->SetIntensity(5);
+    lightObject4->transform.Translate(glm::vec3(0,-1,5));
+    lightObject4->transform.SetScale(glm::vec3(lightObject4->GetIntensity()/10));
+
+#pragma endregion
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({quad});
+
 #pragma  endregion
 
     camera.UpdateCameraVectors();
@@ -413,13 +451,6 @@ int main()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         ImGui::Begin("Raw Engine v2");
-        // if (ImGui::Button("Make something appear", ImVec2(200, 60)))
-        // {
-        //     printf("Clicked\n");
-        //     if (colorMult < 1.0f) {
-        //     colorMult += 0.01f;
-        //     }
-        // };
         //wireframe button
         if (ImGui::Button("Toggle Wireframe", ImVec2(120, 60))) {
             if (drawMode == GL_TRIANGLES) {
@@ -427,6 +458,16 @@ int main()
             }
             else {
                 drawMode = GL_TRIANGLES;
+            }
+        }
+        if (ImGui::Button("Scene Switch", ImVec2(120, 60))) {
+            if (ActiveScene == &scene1) {
+                ActiveScene = &scene2;
+                model_renderer.SetActiveScene(ActiveScene);
+            }
+            else {
+                ActiveScene = &scene1;
+                model_renderer.SetActiveScene(ActiveScene);
             }
         }
 
@@ -534,6 +575,7 @@ int main()
     }
 
     glDeleteProgram(modelShaderProgram);
+    glDeleteFramebuffers(1, &framebuffer);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
