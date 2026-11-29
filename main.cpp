@@ -276,6 +276,12 @@ int main()
     core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
     core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
     core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
+    core::Texture ConcreteWallNormal("textures/ConcreteWall_normal.png");
+    core::Texture EarthCrackNormal("textures/EarthCrackNormal.png");
+    core::Texture HexagonPattern_Normal("textures/HexagonPattern_Normal.png");
+    core::Texture IceNormal("textures/IceNormals.png");
+    core::Texture RippleNormal("textures/RippleNormal.png");
+    core::Texture WoodNormal("textures/WoodNormals.png");
 #pragma region Scene1 ---
     core::Mesh quad = core::Mesh::generateQuad();
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
@@ -507,6 +513,7 @@ int main()
         model_renderer.SetModelShaderProgram(modelShaderProgram);
 
         for (const auto &model : ActiveScene->modelList) {
+            model->material.SetNormalMap(&ConcreteWallNormal);
             model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
         }
 

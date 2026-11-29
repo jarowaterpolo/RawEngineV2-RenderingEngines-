@@ -33,6 +33,8 @@ namespace core {
         mMatrixUniform = glGetUniformLocation(modelShaderProgram, "mMatrix");
         //light amount
         lightsAmountUniformLocation = glGetUniformLocation(modelShaderProgram, "lightsAmount");
+        //normal map
+        normalMapUniformLocation = glGetUniformLocation(modelShaderProgram, "normalMap");
 
         glm::vec4 baseColor = model.material.GetColor();
         glUseProgram(modelShaderProgram);
@@ -62,9 +64,14 @@ namespace core {
             }
         }
 
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(normalMapUniformLocation, 0);
+        glBindTexture(GL_TEXTURE_2D, model.material.GetNormalMap()->getId());
+
         glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.getTransformMatrix()));
         glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * model.transform.getTransformMatrix()));
         model.render(*drawMode);
+        glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);
     }
 

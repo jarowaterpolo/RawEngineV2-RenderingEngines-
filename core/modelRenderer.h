@@ -30,6 +30,8 @@ namespace core {
             GLint lightSpecularIntensityUniformLocation;
             GLint lightIntensityUniformLocation;
             GLint lightsAmountUniformLocation;
+            //normal map
+            GLint normalMapUniformLocation;
 
         public:
             modelRenderer(unsigned int modelShaderProgram, Scene* scene, Camera* camera, GLenum* drawMode);

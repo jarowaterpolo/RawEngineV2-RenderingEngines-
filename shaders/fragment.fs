@@ -23,16 +23,24 @@ uniform int lightsAmount;
 void main()
 {
     vec4 result = vec4(0,0,0,1);
+    vec3 normal = fNor;
+    //map from [-1,1] to [0,1]
+//    vec3 rgb_normal = normal * 0.5 + 0.5;
+
+    vec3 T_normal = texture(normalMap, uv).rgb;
+    T_normal = T_normal * 2.0 - 1.0;
+    normal = normalize(TBN * T_normal);
+
     for (int i = 0; i < lightsAmount; i++) {
         //d
-        vec3 direction = fPos - lights[i].position;
+        vec3 direction = TBN * (fPos - lights[i].position);
         //        direction = normalize(direction);
-        vec3 normal = fNor;
+//        vec3 normal = fNor;
         //        normal = normalize(normal);
         vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor * lights[i].lightIntensity;
         //s
         vec3 reflectedRay = reflect(-normalize(direction), normal);
-        vec3 view = normalize(fPos - lights[i].cameraPos);
+        vec3 view = TBN * normalize(fPos - lights[i].cameraPos);
         vec4 sCol = vec4(1, 1, 1, 1);
         //    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color * uniformColor;
         vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[i].specularIntensity) * lights[i].color;
@@ -42,8 +50,6 @@ void main()
         result += attenuation;
     }
     result.a = 1;
-    vec3 T_normal = texture(normalMap, uv).rgb;
-    T_normal = normalize(T_normal * 2.0 - 1.0);
 
     //a
     vec4 ambientColor = lights[0].ambientIntensity * uniformColor;

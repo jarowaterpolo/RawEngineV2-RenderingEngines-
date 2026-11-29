@@ -4,10 +4,16 @@
 
 #include "Material.h"
 
+#include <glm/gtc/type_ptr.hpp>
+
 namespace core {
     glm::vec4 Material::GetColor() const
     {
         return color;
+    }
+    Texture* Material::GetNormalMap() const
+    {
+        return normalMap;
     }
     float Material::GetSpecularIntensity() const
     {
@@ -17,6 +23,11 @@ namespace core {
     {
         // printf("Old color (%f,%f,%f) -> new Color (%f,%f,%f) \n", this->color.r, this->color.g, this->color.b, color.r, color.g, color.b);
         this->color = color;
+    }
+
+    void Material::SetNormalMap(Texture* normalMap)
+    {
+        this->normalMap = normalMap;
     }
     void Material::SetSpecularIntensity(float specularIntensity)
     {
