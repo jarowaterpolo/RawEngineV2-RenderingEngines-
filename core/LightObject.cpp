@@ -32,6 +32,21 @@ namespace core {
     {
         this->intensity = intensity;
     }
+    void LightObject::SetSelectedType(int selectedType)
+    {
+        this->SelectedType = selectedType;
+    }
+
+    void LightObject::SetDirection(glm::vec3 direction)
+    {
+        this->direction = direction;
+    }
+
+    void LightObject::SetCutOff(glm::vec2 cutOff)
+    {
+        this->cutOff = cutOff;
+    }
+
     glm::vec3 LightObject::GetPos() const
     {
         return this->transform.getPosition();
@@ -47,5 +62,18 @@ namespace core {
     Model *LightObject::GetLightModel() const
     {
         return this->lightModel;
+    }
+
+    int LightObject::GetSelectedType() const
+    {
+        return this->SelectedType;
+    }
+    glm::vec3 LightObject::GetDirection() const
+    {
+        return this->direction;
+    }
+    glm::vec2 LightObject::GetCutOff() const
+    {
+        return this->cutOff;
     }
 }

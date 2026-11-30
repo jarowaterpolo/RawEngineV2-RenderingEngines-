@@ -50,6 +50,10 @@ namespace core {
             lightCameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cameraPos").c_str());
             lightSpecularIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "specularIntensity").c_str());
             lightIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightIntensity").c_str());
+            lightTypeUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightType").c_str());
+            lightDirectionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightDirection").c_str());
+            lightCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cutOffDegrees").c_str());
+            lightInnerCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "innerCutOffDegrees").c_str());
             //light
             if (lightColorUniformLocation != -1) {
                 glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetColor()));
@@ -61,6 +65,11 @@ namespace core {
                 glUniform3fv(lightCameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
                 glUniform1f(lightSpecularIntensityUniformLocation, specularIntensity);
                 glUniform1f(lightIntensityUniformLocation, ActiveScene->lightList[i]->GetIntensity());
+                glUniform1i(lightTypeUniformLocation, ActiveScene->lightList[i]->GetSelectedType());
+                glUniform3fv(lightDirectionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetDirection()));
+                glm::vec2 cutOff = ActiveScene->lightList[i]->GetCutOff();
+                glUniform1f(lightCutOffUniformLocation, cutOff.x);
+                glUniform1f(lightInnerCutOffUniformLocation, cutOff.y);
             }
         }
 

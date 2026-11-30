@@ -29,6 +29,11 @@ namespace core {
             GLint lightCameraPositionUniformLocation;
             GLint lightSpecularIntensityUniformLocation;
             GLint lightIntensityUniformLocation;
+            GLint lightTypeUniformLocation;
+            GLint lightDirectionUniformLocation;
+            GLint lightCutOffUniformLocation;
+            GLint lightInnerCutOffUniformLocation;
+
             GLint lightsAmountUniformLocation;
             //normal map
             GLint normalMapUniformLocation;

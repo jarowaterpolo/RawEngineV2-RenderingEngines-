@@ -7,26 +7,35 @@
 #include <memory>
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
-
 #include "model.h"
 #include "Object.h"
 
 namespace core {
         class LightObject : public Object {
-        private:
-                glm::vec4 color;
-                float intensity;
-                Model* lightModel;
-        public:
-                LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity, Model* lightModel);
-                ~LightObject();
-                LightObject& operator=(const LightObject &anotherLightObject);
-                void SetColor(glm::vec4 newColor);
-                void SetIntensity(float intensity);
-                glm::vec3 GetPos()const;
-                glm::vec4 GetColor()const;
-                float GetIntensity()const;
-                Model* GetLightModel()const;
+                private:
+                        glm::vec4 color;
+                        float intensity;
+                        Model* lightModel;
+                        int SelectedType = 0;
+                        glm::vec3 direction = glm::vec3(0.0f, 0.0f, 1.0f);
+                        glm::vec2 cutOff = glm::vec2(30.0f, 15.0f);
+                public:
+                        std::vector<const char*> lightTypes = {"PointLight","DirectionalLight","SpotLight"};
+                        LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity, Model* lightModel);
+                        ~LightObject();
+                        LightObject& operator=(const LightObject &anotherLightObject);
+                        void SetColor(glm::vec4 newColor);
+                        void SetIntensity(float intensity);
+                        void SetSelectedType(int selectedType);
+                        void SetDirection(glm::vec3 direction);
+                        void SetCutOff(glm::vec2 cutOff);
+                        glm::vec3 GetPos()const;
+                        glm::vec4 GetColor()const;
+                        float GetIntensity()const;
+                        Model* GetLightModel()const;
+                        int GetSelectedType()const;
+                        glm::vec3 GetDirection()const;
+                        glm::vec2 GetCutOff()const;
         };
 }
 

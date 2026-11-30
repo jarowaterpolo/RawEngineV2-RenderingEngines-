@@ -137,8 +137,7 @@ void ImGuiTab(core::Model* model)
 }
 void ImGuiTab(core::LightObject* lightObject)
 {
-    if (ImGui::CollapsingHeader(lightObject->GetName().c_str()))
-    {
+    if (ImGui::CollapsingHeader(lightObject->GetName().c_str())) {
         if (ImGui::TreeNode("Transform")) {
             glm::vec3 newPos = lightObject->transform.getPosition();
             if (ImGui::DragFloat3("Position", value_ptr(newPos)))
@@ -159,7 +158,26 @@ void ImGuiTab(core::LightObject* lightObject)
             }
             ImGui::TreePop();
         }
-
+        int newSelectedType = lightObject->GetSelectedType();
+        if (ImGui::Combo("LightType", &newSelectedType, lightObject->lightTypes.data(), static_cast<int>(lightObject->lightTypes.size())))
+        {
+            // printf("%d", newSelectedType);
+            lightObject->SetSelectedType(newSelectedType);
+        }
+        if (lightObject->GetSelectedType() != 0) {
+            glm::vec3 newDirection = lightObject->GetDirection();
+            if (ImGui::DragFloat3("Direction", value_ptr(newDirection)))
+            {
+                lightObject->SetDirection(newDirection);
+            }
+            if (lightObject->GetSelectedType() == 2) {
+                glm::vec2 newCutOff = lightObject->GetCutOff();
+                if (ImGui::DragFloat2("CutOff", value_ptr(newCutOff)))
+                {
+                    lightObject->SetCutOff(newCutOff);
+                }
+            }
+        }
     }
 }
 
