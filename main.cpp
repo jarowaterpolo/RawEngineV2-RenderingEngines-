@@ -282,6 +282,15 @@ int main()
     core::Texture IceNormal("textures/IceNormals.png");
     core::Texture RippleNormal("textures/RippleNormal.png");
     core::Texture WoodNormal("textures/WoodNormals.png");
+    core::Texture* ActiveNormalMap;
+
+    ActiveNormalMap = &ConcreteWallNormal;
+    ActiveNormalMap = &EarthCrackNormal;
+    ActiveNormalMap = &HexagonPattern_Normal;
+    ActiveNormalMap = &IceNormal;
+    // ActiveNormalMap = &RippleNormal;
+    // ActiveNormalMap = &WoodNormal;
+
 #pragma region Scene1 ---
     core::Mesh quad = core::Mesh::generateQuad();
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
@@ -355,8 +364,8 @@ int main()
     lightTestSphere10->SetName("LightTestSphere10");
     lightTestSphere11->SetName("LightTestSphere11");
 
-    lightTestSphere5->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-    lightTestSphere6->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
+    lightTestSphere5->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
+    lightTestSphere6->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
     lightTestSphere7->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
     lightTestSphere8->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
     lightTestSphere9->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
@@ -379,6 +388,7 @@ int main()
     lightObject4->transform.SetScale(glm::vec3(lightObject4->GetIntensity()/10));
 
 #pragma endregion
+
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({quad});
 
@@ -513,7 +523,7 @@ int main()
         model_renderer.SetModelShaderProgram(modelShaderProgram);
 
         for (const auto &model : ActiveScene->modelList) {
-            model->material.SetNormalMap(&ConcreteWallNormal);
+            model->material.SetNormalMap(ActiveNormalMap);
             model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
         }
 
