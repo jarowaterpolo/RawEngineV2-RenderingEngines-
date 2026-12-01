@@ -28,8 +28,6 @@ void main()
 {
     vec4 result = vec4(0,0,0,1);
     vec3 normal = fNor;
-    //map from [-1,1] to [0,1]
-//    vec3 rgb_normal = normal * 0.5 + 0.5;
 
     vec3 T_normal = texture(normalMap, uv).rgb;
     T_normal = T_normal * 2.0 - 1.0;
@@ -66,7 +64,6 @@ void main()
             if (diff > 0.0){
             vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
             vec3 view = normalize(lights[i].cameraPos - fPos);
-//            float spec = pow(max(dot(reflectedRay, view), 0.0f), lights[i].specularIntensity);
             float spec = pow(max(dot(view, reflectedRay), 0.0f), lights[i].specularIntensity);
                 specularColor = spec * lights[i].color;
             }
@@ -93,7 +90,7 @@ void main()
                 float intensity = clamp((degreesBetweenVectors - lights[i].cutOffDegrees) / epsilon, 0.0, 1.0);
 
                 diffuseColor *= intensity * lights[i].lightIntensity;
-//                specularColor *= intensity * lights[i].lightIntensity;
+                specularColor *= intensity * lights[i].lightIntensity;
 
                 result += diffuseColor + specularColor;
             }
