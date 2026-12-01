@@ -11,7 +11,6 @@ uniform sampler2D normalMap;
 struct Light{
     vec4 color;
     vec3 position;
-    float ambientIntensity;
     vec3 cameraPos;
     float specularIntensity;
     float lightIntensity;
@@ -23,6 +22,7 @@ struct Light{
 
 uniform Light lights[20];
 uniform int lightsAmount;
+uniform float ambientIntensity;
 
 void main()
 {
@@ -90,7 +90,7 @@ void main()
     result.a = 1;
 
     //a
-    vec4 ambientColor = lights[0].ambientIntensity * uniformColor;
+    vec4 ambientColor = ambientIntensity * uniformColor;
     ambientColor.a = 1.0f;
 
     FragColor = ambientColor + result;
