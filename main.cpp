@@ -308,8 +308,8 @@ int main()
     // ActiveNormalMap = &HexagonPattern_Normal;
     // ActiveNormalMap = &RippleNormal;
     // ActiveNormalMap = &WoodNormal;
-    // ActiveNormalMap = &IceNormal;
-    ActiveNormalMap = &NoNormal;
+    ActiveNormalMap = &IceNormal;
+    // ActiveNormalMap = &NoNormal;
 
 #pragma region Scene1 ---
     core::Mesh quad = core::Mesh::generateQuad();
