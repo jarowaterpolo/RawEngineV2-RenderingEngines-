@@ -33,6 +33,7 @@ namespace core {
         mMatrixUniform = glGetUniformLocation(modelShaderProgram, "mMatrix");
         //light amount
         lightsAmountUniformLocation = glGetUniformLocation(modelShaderProgram, "lightsAmount");
+        lightAmbientIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, "ambientIntensity");
         //normal map
         normalMapUniformLocation = glGetUniformLocation(modelShaderProgram, "normalMap");
 
@@ -46,7 +47,6 @@ namespace core {
             std::string lightString = "lights["+std::to_string(i)+"].";
             lightColorUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "color").c_str());
             lightPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "position").c_str());
-            lightAmbientIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "ambientIntensity").c_str());
             lightCameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cameraPos").c_str());
             lightSpecularIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "specularIntensity").c_str());
             lightIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightIntensity").c_str());
@@ -54,6 +54,7 @@ namespace core {
             lightDirectionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightDirection").c_str());
             lightCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cutOffDegrees").c_str());
             lightInnerCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "innerCutOffDegrees").c_str());
+                glUniform1f(lightAmbientIntensityUniformLocation, 0.2f);
             //light
             if (lightColorUniformLocation != -1) {
                 glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetColor()));
@@ -61,7 +62,6 @@ namespace core {
                 // printf("%i set to color (%f,%f,%f,%f)\n", light0colorUniformLocation, lightObject.GetColor().r, lightObject.GetColor().g, lightObject.GetColor().b, lightObject.GetColor().a);
                 // printf("light pos = (%f,%f,%f) \n", lightObject->GetPos().x, lightObject->GetPos().y, lightObject->GetPos().z);
                 glUniform3fv(lightPositionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetPos()));
-                glUniform1f(lightAmbientIntensityUniformLocation, 0.2f);
                 glUniform3fv(lightCameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
                 glUniform1f(lightSpecularIntensityUniformLocation, specularIntensity);
                 glUniform1f(lightIntensityUniformLocation, ActiveScene->lightList[i]->GetIntensity());

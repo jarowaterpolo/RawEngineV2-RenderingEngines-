@@ -23,9 +23,9 @@ namespace core {
             GLint mvpMatrixUniform;
             GLint mMatrixUniform;
             //lighting
+            GLint lightAmbientIntensityUniformLocation;
             GLint lightColorUniformLocation;
             GLint lightPositionUniformLocation;
-            GLint lightAmbientIntensityUniformLocation;
             GLint lightCameraPositionUniformLocation;
             GLint lightSpecularIntensityUniformLocation;
             GLint lightIntensityUniformLocation;
