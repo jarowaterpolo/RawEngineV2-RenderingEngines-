@@ -300,14 +300,16 @@ int main()
     core::Texture IceNormal("textures/IceNormals.png");
     core::Texture RippleNormal("textures/RippleNormal.png");
     core::Texture WoodNormal("textures/WoodNormals.png");
+    core::Texture NoNormal("textures/None.png");
     core::Texture* ActiveNormalMap;
 
-    ActiveNormalMap = &ConcreteWallNormal;
-    ActiveNormalMap = &EarthCrackNormal;
-    ActiveNormalMap = &HexagonPattern_Normal;
-    ActiveNormalMap = &IceNormal;
+    // ActiveNormalMap = &ConcreteWallNormal;
+    // ActiveNormalMap = &EarthCrackNormal;
+    // ActiveNormalMap = &HexagonPattern_Normal;
     // ActiveNormalMap = &RippleNormal;
     // ActiveNormalMap = &WoodNormal;
+    // ActiveNormalMap = &IceNormal;
+    ActiveNormalMap = &NoNormal;
 
 #pragma region Scene1 ---
     core::Mesh quad = core::Mesh::generateQuad();

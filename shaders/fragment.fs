@@ -40,12 +40,17 @@ void main()
         if (lights[i].lightType == 0) {
             //d
             vec3 direction = TBN * (fPos - lights[i].position);
-            vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor * lights[i].lightIntensity;
+            vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor;
             //s
             vec3 reflectedRay = reflect(-normalize(direction), normal);
             vec3 view = TBN * normalize(fPos - lights[i].cameraPos);
             //    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color * uniformColor;
             vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[i].specularIntensity) * lights[i].color;
+
+            diffuseColor *= lights[i].lightIntensity;
+            if (lights[i].lightIntensity <= 0) {
+                specularColor *= lights[i].lightIntensity;
+            }
 
             vec4 attenuation = (diffuseColor + specularColor) / (1 + 0.5 * length(-direction) + 0.2 * pow(length(-direction), 2));
 
@@ -54,12 +59,15 @@ void main()
         else if (lights[i].lightType == 1) {
             //d
             vec3 direction = TBN * (-normalize(lights[i].lightDirection));
-            vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor * lights[i].lightIntensity;
+            vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor;
             //s
             vec3 reflectedRay = reflect(-normalize(direction), normal);
             vec3 view = TBN * normalize(fPos - lights[i].cameraPos);
             //    vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[0].specularIntensity) * lights[0].color * uniformColor;
             vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), lights[i].specularIntensity) * lights[i].color;
+
+            diffuseColor *= lights[i].lightIntensity;
+//            specularColor *= lights[i].lightIntensity;
 
             result += diffuseColor + specularColor;
         }
@@ -70,7 +78,7 @@ void main()
             if(degreesBetweenVectors <= lights[i].cutOffDegrees){
                 //d
                 vec3 direction = TBN * (fPos - lights[i].position);
-                vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor * lights[i].lightIntensity;
+                vec4 diffuseColor = max(dot(normalize(direction), -normal), 0.0f) * lights[i].color * uniformColor;
                 //s
                 vec3 reflectedRay = reflect(-normalize(direction), normal);
                 vec3 view = TBN * normalize(fPos - lights[i].cameraPos);
@@ -80,8 +88,8 @@ void main()
                 float epsilon = lights[i].innerCutOffDegrees - lights[i].cutOffDegrees;
                 float intensity = clamp((degreesBetweenVectors - lights[i].cutOffDegrees) / epsilon, 0.0, 1.0);
 
-                diffuseColor *= intensity;
-                specularColor *= intensity;
+                diffuseColor *= intensity * lights[i].lightIntensity;
+//                specularColor *= intensity * lights[i].lightIntensity;
 
                 result += diffuseColor + specularColor;
             }
