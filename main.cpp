@@ -138,23 +138,27 @@ void ImGuiTab(core::Model* model)
 void ImGuiTab(core::LightObject* lightObject)
 {
     if (ImGui::CollapsingHeader(lightObject->GetName().c_str())) {
-        if (ImGui::TreeNode("Transform")) {
-            glm::vec3 newPos = lightObject->transform.getPosition();
-            if (ImGui::DragFloat3("Position", value_ptr(newPos)))
-            {
-                lightObject->transform.SetPosition(newPos);
+        if (lightObject->GetSelectedType() != 1) {
+            if (ImGui::TreeNode("Transform")) {
+                glm::vec3 newPos = lightObject->transform.getPosition();
+                if (ImGui::DragFloat3("Position", value_ptr(newPos)))
+                {
+                    lightObject->transform.SetPosition(newPos);
+                }
+                ImGui::TreePop();
             }
-            ImGui::TreePop();
         }
         if (ImGui::TreeNode("Material")) {
             glm::vec4 newColor = lightObject->GetColor();
             if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
                 lightObject->SetColor(newColor);
             }
-            float newIntensity = lightObject->GetIntensity();
-            if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
-                lightObject->SetIntensity(newIntensity);
-                lightObject->transform.SetScale(glm::vec3(newIntensity/10));
+            if (lightObject->GetSelectedType() == 0) {
+                float newIntensity = lightObject->GetIntensity();
+                if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
+                    lightObject->SetIntensity(newIntensity);
+                    lightObject->transform.SetScale(glm::vec3(newIntensity/10));
+                }
             }
             ImGui::TreePop();
         }

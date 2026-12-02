@@ -68,9 +68,6 @@ void main()
                 specularColor = spec * lights[i].color;
             }
 
-            diffuseColor *= lights[i].lightIntensity;
-            specularColor *= lights[i].lightIntensity;
-
             result += diffuseColor + specularColor;
         }
         else if (lights[i].lightType == 2){
@@ -88,9 +85,6 @@ void main()
 
                 float epsilon = lights[i].innerCutOffDegrees - lights[i].cutOffDegrees;
                 float intensity = clamp((degreesBetweenVectors - lights[i].cutOffDegrees) / epsilon, 0.0, 1.0);
-
-                diffuseColor *= intensity * lights[i].lightIntensity;
-                specularColor *= intensity * lights[i].lightIntensity;
 
                 result += diffuseColor + specularColor;
             }
