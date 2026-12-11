@@ -34,7 +34,7 @@ namespace core {
         }
     }
 
-    GLuint Texture::getId() {
+    GLuint Texture::getId() const {
         return id;
     }
 }

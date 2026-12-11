@@ -14,6 +14,8 @@
 #include "core/modelRenderer.h"
 #include "core/PostProcessing.h"
 #include "core/Scene.h"
+#include <lua.hpp>
+#include <map>
 
 //#define MAC_CLION
 #define VSTUDIO
@@ -54,6 +56,12 @@ core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
     unsigned int textureColorbuffer;
     unsigned int rbo;
 core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
+std::vector<core::Texture*> NormalMaps;
+std::map<std::string, core::Model*> Scene1Models;
+std::map<std::string, core::LightObject*> Scene1LightObjects;
+std::map<std::string, core::Model*> modelMap;
+
+bool loadLua = true;
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -123,6 +131,23 @@ void ImGuiTab(core::Model* model)
             ImGui::TreePop();
         }
         if (ImGui::TreeNode("Material")) {
+            core::Texture* newNormalMap = model->material.GetNormalMap();
+
+            if (ImGui::BeginCombo("##combo", newNormalMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
+            {
+                for (int n = 0; n < NormalMaps.size(); n++)
+                {
+                    bool is_selected = (newNormalMap == NormalMaps[n]); // You can store your selection however you want, outside or inside your objects
+                    if (ImGui::Selectable(NormalMaps[n]->name.c_str(), is_selected)) {
+                        newNormalMap = NormalMaps[n];
+                        model->material.SetNormalMap(NormalMaps[n]);
+                    }
+                    if (is_selected)
+                    ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
+            }
+                ImGui::EndCombo();
+            }
+
             glm::vec4 newColor = model->material.GetColor();
             if (ImGui::ColorEdit3("_Color", &newColor[0])) {
                 model->material.SetColor(newColor);
@@ -130,6 +155,10 @@ void ImGuiTab(core::Model* model)
             float newSpecularIntensity = model->material.GetSpecularIntensity();
             if (ImGui::InputFloat ("_Specular_Intensity", &newSpecularIntensity, 1)) {
                 model->material.SetSpecularIntensity(newSpecularIntensity);
+            }
+            float newSmoothness = model->material.GetSmoothness();
+            if (ImGui::InputFloat ("_Smoothness", &newSmoothness, 1)) {
+                model->material.SetSmoothness(newSmoothness);
             }
             ImGui::TreePop();
         }
@@ -185,8 +214,171 @@ void ImGuiTab(core::LightObject* lightObject)
     }
 }
 
+void LuaStuff()
+{
+    //Lua Stuff
+
+    lua_State* lua = luaL_newstate();
+    luaL_openlibs(lua);
+    luaL_loadfile(lua, "main.lua");
+
+    lua_call(lua, 0, 0);
+
+    lua_getglobal(lua, "num");
+    if (lua_isnumber(lua, -1)) {
+        int num = lua_tonumber(lua, -1);
+        printf("your lua num = %d\n", num);
+    }
+    lua_pop(lua, 1);
+
+    lua_getglobal(lua, "MouseClick");
+    lua_pushinteger(lua, 20);
+    lua_pushinteger(lua, 30);
+    lua_pushstring(lua, "Middle Button");
+
+    lua_call(lua, 3, 4);
+
+    int top = lua_gettop(lua);
+    for (int i = 1; i <= top; i++) {
+        if (!lua_isnil(lua, -1)) {
+            int value = lua_tonumber(lua, -1);
+            printf("[%d] = %d\n", i, value);
+            lua_pop(lua, 1);
+        }
+    }
+
+    lua_close(lua);
+    //end of lua setup
+}
+
+void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
+    std::map<std::string, core::Model*>& models, core::LightObject* LO,
+    std::map<std::string, core::Model*>& spawnedModels, std::map<std::string, core::LightObject*>& spawnedLightObjects)
+{
+    lua_State* lua = luaL_newstate();
+    luaL_openlibs(lua);
+
+    printf("load scene with id %d with lua", scene->id);
+
+    if (luaL_dofile(lua, filename.c_str()) != LUA_OK) {
+        printf("Error loading file: %s\n", lua_tostring(lua, -1));
+        lua_close(lua);
+        return;
+    }
+
+    if (!lua_istable(lua, -1)) {
+        printf("Error: %s  did not return a table \n", filename.c_str());
+        lua_close(lua);
+        return;
+    }
+
+    //models
+    lua_getfield(lua, -1, "models");
+    if (lua_istable(lua, -1)) {
+        int numObjects = lua_rawlen(lua, -1);
+
+        for (int i = 1; i <= numObjects; i++) {
+            lua_rawgeti(lua, -1, i);
+
+            lua_getfield(lua, -1, "model");
+            std::string modelKey = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "";
+            lua_pop(lua, 1);
+
+            lua_getfield(lua, -1, "name");
+            std::string modelName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
+            lua_pop(lua, 1);
+
+            float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+            lua_getfield(lua, -1, "color");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "r"); r = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "g"); g = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "b"); b = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "a"); a = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            lua_getfield(lua, -1, "pos");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "x"); x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "y"); y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "z"); z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+
+            if (models.count(modelKey) && models[modelKey] != nullptr) {
+                auto object = scene->Instantiate(*models[modelKey]);
+                printf("%s", object->GetName().c_str());
+                object->SetName(modelName);
+                object->material.SetColor(glm::vec4(r, g, b, a));
+                object->transform.SetPosition(glm::vec3(x, y, z));
+
+                spawnedModels[modelName] = object;
+            }
+
+            lua_pop(lua, 1); //pop models[i]
+        }
+        lua_pop(lua, 1); // pop models
+
+        //light objects
+        lua_getfield(lua, -1, "lightObjects");
+        if (lua_istable(lua, -1)) {
+            int numObjects = lua_rawlen(lua, -1);
+
+            for (int i = 1; i <= numObjects; i++) {
+                lua_rawgeti(lua, -1, i);
+
+                lua_getfield(lua, -1, "name");
+                std::string lightObjectName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
+                lua_pop(lua, 1);
+
+                float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+                lua_getfield(lua, -1, "color");
+                if (lua_istable(lua, -1)) {
+                    lua_getfield(lua, -1, "r"); r = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                    lua_getfield(lua, -1, "g"); g = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                    lua_getfield(lua, -1, "b"); b = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                    lua_getfield(lua, -1, "a"); a = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                }
+                lua_pop(lua, 1);
+
+                float x = 0.0f, y = 0.0f, z = 0.0f;
+                lua_getfield(lua, -1, "pos");
+                if (lua_istable(lua, -1)) {
+                    lua_getfield(lua, -1, "x"); x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                    lua_getfield(lua, -1, "y"); y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                    lua_getfield(lua, -1, "z"); z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                }
+                lua_pop(lua, 1);
+
+                if (LO != nullptr) {
+                    auto object = scene->Instantiate(*LO);
+                    object->SetName(lightObjectName);
+                    object->SetColor(glm::vec4(r, g, b, a));
+                    object->transform.SetPosition(glm::vec3(x, y, z));
+                    object->transform.SetScale(glm::vec3(object->GetIntensity() / 10.0f));
+
+                    spawnedLightObjects[lightObjectName] = object;
+                }
+
+                lua_pop(lua, 1);
+            }
+        }
+    }
+
+    lua_pop(lua, 2);
+    lua_close(lua);
+    //
+    // core::LightObject* lightObject1 = scene1.Instantiate(*LO);
+    // lightObject1->SetName("LightObject1");
+    // lightObject1->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
+    // lightObject1->transform.Translate(glm::vec3(5,0,0));
+}
+
 int main()
 {
+
     glfwInit();
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -202,6 +394,7 @@ int main()
         glfwTerminate();
         return -1;
     }
+
 
     inputHandler.SetCamera(&camera);
     inputHandler.SetWindow(window);
@@ -294,29 +487,56 @@ int main()
     glDeleteShader(fbFragmentShader);
 
 #pragma region load models ---
+    core::Mesh quad = core::Mesh::generateQuad();
     core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
+    modelMap["suz"] = &suz;
     core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
+    modelMap["box"] = &box;
     core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
+    modelMap["LTS"] = &LTS;
+    core::Model TestCube = core::AssimpLoader::loadModel("models/Cube.obj");
+    modelMap["TestCube"] = &TestCube;
     core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
+
     core::Texture ConcreteWallNormal("textures/ConcreteWall_normal.png");
+    ConcreteWallNormal.name = "ConcreteWallNormal";
     core::Texture EarthCrackNormal("textures/EarthCrackNormal.png");
+    EarthCrackNormal.name = "EarthCrackNormal";
     core::Texture HexagonPattern_Normal("textures/HexagonPattern_Normal.png");
+    HexagonPattern_Normal.name = "HexagonPattern_Normal";
     core::Texture IceNormal("textures/IceNormals.png");
+    IceNormal.name = "IceNormal";
     core::Texture RippleNormal("textures/RippleNormal.png");
+    RippleNormal.name = "RippleNormal";
     core::Texture WoodNormal("textures/WoodNormals.png");
+    WoodNormal.name = "WoodNormal";
     core::Texture NoNormal("textures/None.png");
+    NoNormal.name = "NoNormal";
+    NormalMaps = { &ConcreteWallNormal, &EarthCrackNormal, &HexagonPattern_Normal, &IceNormal, &RippleNormal, &WoodNormal, &NoNormal };
     core::Texture* ActiveNormalMap;
 
     // ActiveNormalMap = &ConcreteWallNormal;
     // ActiveNormalMap = &EarthCrackNormal;
     // ActiveNormalMap = &HexagonPattern_Normal;
-    // ActiveNormalMap = &RippleNormal;
+    ActiveNormalMap = &RippleNormal;
     // ActiveNormalMap = &WoodNormal;
-    ActiveNormalMap = &IceNormal;
+    // ActiveNormalMap = &IceNormal;
     // ActiveNormalMap = &NoNormal;
 
+#pragma  endregion
+
+    if (loadLua) {
+        // LuaStuff();
+        LoadSceneFromLua("Scene1.lua", &scene1, modelMap, &LO, Scene1Models, Scene1LightObjects);
+
+        for (const auto &model : scene1.modelList) {
+            if (model->material.GetNormalMap() == nullptr) {
+                model->material.SetNormalMap(ActiveNormalMap);
+            }
+        }
+    }
+    else {
 #pragma region Scene1 ---
-    core::Mesh quad = core::Mesh::generateQuad();
     core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
 
     core::Model quadModel({quad});
@@ -370,8 +590,20 @@ int main()
     lightObject2->transform.SetScale(glm::vec3(lightObject2->GetIntensity()/10));
     lightObject3->transform.SetScale(glm::vec3(lightObject3->GetIntensity()/10));
 
+    for (const auto &model : scene1.modelList) {
+        if (model->material.GetNormalMap() == nullptr) {
+            model->material.SetNormalMap(ActiveNormalMap);
+        }
+    }
+
 #pragma endregion
 #pragma region Scene2 ---
+    core::Model* testingCube = scene2.Instantiate(TestCube);
+    testingCube->SetName("TestCube");
+    testingCube->transform.Translate(glm::vec3(-5,0,0));
+    testingCube->material.SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    testingCube->material.SetNormalMap(&RippleNormal);
+
     core::Model* lightTestSphere5 = scene2.Instantiate(LTS);
     core::Model* lightTestSphere6 = scene2.Instantiate(LTS);
     core::Model* lightTestSphere7 = scene2.Instantiate(LTS);
@@ -411,12 +643,17 @@ int main()
     lightObject4->transform.Translate(glm::vec3(0,-1,5));
     lightObject4->transform.SetScale(glm::vec3(lightObject4->GetIntensity()/10));
 
+    for (const auto &model : scene2.modelList) {
+        if (model->material.GetNormalMap() == nullptr) {
+            model->material.SetNormalMap(ActiveNormalMap);
+        }
+    }
+
 #pragma endregion
+    }
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({quad});
-
-#pragma  endregion
 
     camera.UpdateCameraVectors();
 
@@ -525,29 +762,28 @@ int main()
         glfwGetCursorPos(window, &Xpos, &Ypos);
 
         if (ActiveScene->id == scene1.id) {
-            suzanne->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            suzanne2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
-            suzanne2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
+            // suzanne->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            // suzanne2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
+            // suzanne2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            // cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
 
-            glUseProgram(textureShaderProgram);
-            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
-            glActiveTexture(GL_TEXTURE0);
-            glUniform1i(textureUniform, 0);
-            glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
-            quadModel.render(drawMode);
-            glBindVertexArray(0);
-            glActiveTexture(GL_TEXTURE0);
+            // glUseProgram(textureShaderProgram);
+            // glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
+            // glActiveTexture(GL_TEXTURE0);
+            // glUniform1i(textureUniform, 0);
+            // glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
+            // quadModel.render(drawMode);
+            // glBindVertexArray(0);
+            // glActiveTexture(GL_TEXTURE0);
         }
         else if (ActiveScene->id == scene2.id) {
-
+            // lightObject4->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.05f);
         }
 
         //first model(monke)
         model_renderer.SetModelShaderProgram(modelShaderProgram);
 
         for (const auto &model : ActiveScene->modelList) {
-            model->material.SetNormalMap(ActiveNormalMap);
             model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
         }
 

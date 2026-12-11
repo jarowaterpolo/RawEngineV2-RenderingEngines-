@@ -10,9 +10,10 @@ namespace core {
         GLuint id;
 
     public:
+        std::string name = "NoName";
         Texture(const std::string& path);
 
-        GLuint getId();
+        GLuint getId() const;
     };
 
 }

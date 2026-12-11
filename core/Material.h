@@ -12,15 +12,18 @@ namespace core {
     class Material {
     protected:
         glm::vec4 color = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+        float smoothness = 1.0f;
         float specularIntensity = 1.0f;
-        Texture* normalMap;
+        Texture* normalMap = nullptr;
     public:
         glm::vec4 GetColor() const;
         Texture* GetNormalMap() const;
         float GetSpecularIntensity() const;
+        float GetSmoothness() const;
         void SetColor(glm::vec4 color);
         void SetNormalMap(Texture* normalMap);
         void SetSpecularIntensity(float specularIntensity);
+        void SetSmoothness(float smoothness);
     };
 }
 

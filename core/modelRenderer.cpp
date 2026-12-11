@@ -28,6 +28,7 @@ namespace core {
     {
         //color
         uniformColorLocation = glGetUniformLocation(modelShaderProgram, "uniformColor");
+        uniformSmoothnessLocation = glGetUniformLocation(modelShaderProgram, "smoothness");
         //mvp
         mvpMatrixUniform = glGetUniformLocation(modelShaderProgram, "mvpMatrix");
         mMatrixUniform = glGetUniformLocation(modelShaderProgram, "mMatrix");
@@ -36,25 +37,28 @@ namespace core {
         lightAmbientIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, "ambientIntensity");
         //normal map
         normalMapUniformLocation = glGetUniformLocation(modelShaderProgram, "normalMap");
+        // camera
+        cameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram, "cameraPos");
 
         glm::vec4 baseColor = model.material.GetColor();
         glUseProgram(modelShaderProgram);
         glUniform4f(uniformColorLocation, baseColor.r, baseColor.g, baseColor.b, 1);
+        glUniform1f(uniformSmoothnessLocation, model.material.GetSmoothness());
         glUniform1i(lightsAmountUniformLocation, ActiveScene->lightList.size());
+        glUniform3fv(cameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
 
         //lighting
         for (int i = 0; i < ActiveScene->lightList.size(); i++) {
             std::string lightString = "lights["+std::to_string(i)+"].";
             lightColorUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "color").c_str());
             lightPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "position").c_str());
-            lightCameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cameraPos").c_str());
             lightSpecularIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "specularIntensity").c_str());
             lightIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightIntensity").c_str());
             lightTypeUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightType").c_str());
             lightDirectionUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "lightDirection").c_str());
             lightCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "cutOffDegrees").c_str());
             lightInnerCutOffUniformLocation = glGetUniformLocation(modelShaderProgram, (lightString + "innerCutOffDegrees").c_str());
-                glUniform1f(lightAmbientIntensityUniformLocation, 0.2f);
+            glUniform1f(lightAmbientIntensityUniformLocation, 0.2f);
             //light
             if (lightColorUniformLocation != -1) {
                 glUniform4fv(lightColorUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetColor()));
@@ -62,7 +66,6 @@ namespace core {
                 // printf("%i set to color (%f,%f,%f,%f)\n", light0colorUniformLocation, lightObject.GetColor().r, lightObject.GetColor().g, lightObject.GetColor().b, lightObject.GetColor().a);
                 // printf("light pos = (%f,%f,%f) \n", lightObject->GetPos().x, lightObject->GetPos().y, lightObject->GetPos().z);
                 glUniform3fv(lightPositionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetPos()));
-                glUniform3fv(lightCameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
                 glUniform1f(lightSpecularIntensityUniformLocation, specularIntensity);
                 glUniform1f(lightIntensityUniformLocation, ActiveScene->lightList[i]->GetIntensity());
                 glUniform1i(lightTypeUniformLocation, ActiveScene->lightList[i]->GetSelectedType());

@@ -19,14 +19,16 @@ namespace core {
 
             //color
             GLint uniformColorLocation;
+            GLint uniformSmoothnessLocation;
             //mvp
             GLint mvpMatrixUniform;
             GLint mMatrixUniform;
+            //camera
+            GLint cameraPositionUniformLocation;
             //lighting
             GLint lightAmbientIntensityUniformLocation;
             GLint lightColorUniformLocation;
             GLint lightPositionUniformLocation;
-            GLint lightCameraPositionUniformLocation;
             GLint lightSpecularIntensityUniformLocation;
             GLint lightIntensityUniformLocation;
             GLint lightTypeUniformLocation;

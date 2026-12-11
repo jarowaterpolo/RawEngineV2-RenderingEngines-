@@ -3,7 +3,6 @@
 //
 
 #include "Material.h"
-
 #include <glm/gtc/type_ptr.hpp>
 
 namespace core {
@@ -19,6 +18,10 @@ namespace core {
     {
         return specularIntensity;
     }
+    float Material::GetSmoothness() const
+    {
+        return smoothness;
+    }
     void Material::SetColor(glm::vec4 color)
     {
         // printf("Old color (%f,%f,%f) -> new Color (%f,%f,%f) \n", this->color.r, this->color.g, this->color.b, color.r, color.g, color.b);
@@ -32,5 +35,9 @@ namespace core {
     void Material::SetSpecularIntensity(float specularIntensity)
     {
         this->specularIntensity = specularIntensity;
+    }
+    void Material::SetSmoothness(float smoothness)
+    {
+        this->smoothness = smoothness;
     }
 }
