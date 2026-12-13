@@ -48,6 +48,7 @@ float deltaTime = 0.0f;
 core::InputHandler inputHandler;
 core::Scene scene1(0);
 core::Scene scene2(1);
+core::Scene scene3(2);
 core::Scene* ActiveScene = &scene1;
 core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
 //check renderdoc
@@ -57,9 +58,13 @@ core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
     unsigned int rbo;
 core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
 std::vector<core::Texture*> NormalMaps;
+std::map<std::string, core::Model*> modelMap;
 std::map<std::string, core::Model*> Scene1Models;
 std::map<std::string, core::LightObject*> Scene1LightObjects;
-std::map<std::string, core::Model*> modelMap;
+std::map<std::string, core::Model*> Scene2Models;
+std::map<std::string, core::LightObject*> Scene2LightObjects;
+std::map<std::string, core::Model*> Scene3Models;
+std::map<std::string, core::LightObject*> Scene3LightObjects;
 
 bool loadLua = true;
 
@@ -258,7 +263,7 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
     lua_State* lua = luaL_newstate();
     luaL_openlibs(lua);
 
-    printf("load scene with id %d with lua", scene->id);
+    printf("load scene with id %d with lua \n", scene->id);
 
     if (luaL_dofile(lua, filename.c_str()) != LUA_OK) {
         printf("Error loading file: %s\n", lua_tostring(lua, -1));
@@ -309,7 +314,7 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
 
             if (models.count(modelKey) && models[modelKey] != nullptr) {
                 auto object = scene->Instantiate(*models[modelKey]);
-                printf("%s", object->GetName().c_str());
+                // printf("%s", object->GetName().c_str());
                 object->SetName(modelName);
                 object->material.SetColor(glm::vec4(r, g, b, a));
                 object->transform.SetPosition(glm::vec3(x, y, z));
@@ -488,6 +493,9 @@ int main()
 
 #pragma region load models ---
     core::Mesh quad = core::Mesh::generateQuad();
+    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
+    core::Model quadModel({quad});
+    modelMap["quad"] = &quadModel;
     core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     modelMap["suz"] = &suz;
     core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
@@ -528,8 +536,20 @@ int main()
     if (loadLua) {
         // LuaStuff();
         LoadSceneFromLua("Scene1.lua", &scene1, modelMap, &LO, Scene1Models, Scene1LightObjects);
+        LoadSceneFromLua("Scene2.lua", &scene2, modelMap, &LO, Scene2Models, Scene2LightObjects);
+        LoadSceneFromLua("Scene3.lua", &scene3, modelMap, &LO, Scene3Models, Scene3LightObjects);
 
         for (const auto &model : scene1.modelList) {
+            if (model->material.GetNormalMap() == nullptr) {
+                model->material.SetNormalMap(ActiveNormalMap);
+            }
+        }
+        for (const auto &model : scene2.modelList) {
+            if (model->material.GetNormalMap() == nullptr) {
+                model->material.SetNormalMap(ActiveNormalMap);
+            }
+        }
+        for (const auto &model : scene3.modelList) {
             if (model->material.GetNormalMap() == nullptr) {
                 model->material.SetNormalMap(ActiveNormalMap);
             }
@@ -537,13 +557,12 @@ int main()
     }
     else {
 #pragma region Scene1 ---
-    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
 
-    core::Model quadModel({quad});
-    quadModel.transform.Translate(glm::vec3(0,0,-5));
-    quadModel.transform.Scale(glm::vec3(5, 5, 1));
+    core::Model* quad = scene1.Instantiate(quadModel);
+    quad->transform.Translate(glm::vec3(0,0,-5));
+    quad->transform.Scale(glm::vec3(5, 5, 1));
     // quadModel.rotate(glm::vec3(0,0,1), glm::radians(180.0f));
-    quadModel.SetName("QuadModel");
+    quad->SetName("QuadModel");
 
     core::Model* suzanne = scene1.Instantiate(suz);
     core::Model* suzanne2 = scene1.Instantiate(suz);
@@ -702,6 +721,10 @@ int main()
         if (ImGui::Button("Scene Switch", ImVec2(120, 60))) {
             if (ActiveScene == &scene1) {
                 ActiveScene = &scene2;
+                model_renderer.SetActiveScene(ActiveScene);
+            }
+            else if (ActiveScene == &scene2) {
+                ActiveScene = &scene3;
                 model_renderer.SetActiveScene(ActiveScene);
             }
             else {
