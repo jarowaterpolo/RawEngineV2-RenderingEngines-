@@ -61,6 +61,7 @@ int frameCount = 0;
 int fps = 0;
 
 bool loadLuaExtras = false;
+bool VSyncEnabled = false;
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -402,6 +403,7 @@ int main()
         return -1;
     }
 
+    glfwSwapInterval(VSyncEnabled ? 1 : 0); // 1 = Enable VSync, 0 = Disable VSync
 
     inputHandler.SetCamera(&camera);
     inputHandler.SetWindow(window);
@@ -589,7 +591,6 @@ int main()
     double Xpos, Ypos;
 
     while (!glfwWindowShouldClose(window)) {
-
         postProcessingHandler.ScenePass();
 
         ImGui_ImplOpenGL3_NewFrame();
@@ -597,6 +598,11 @@ int main()
         ImGui::NewFrame();
         ImGui::Begin("Raw Engine v2");
         ImGui::Text("FPS: %d", fps);
+
+        if (ImGui::Checkbox("Vsync", &VSyncEnabled)) {
+            glfwSwapInterval(VSyncEnabled ? 1 : 0); // 1 = Enable VSync, 0 = Disable VSync
+        }
+
         //wireframe button
         if (ImGui::Button("Toggle Wireframe", ImVec2(120, 60))) {
             if (drawMode == GL_TRIANGLES) {
