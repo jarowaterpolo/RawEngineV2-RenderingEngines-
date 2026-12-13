@@ -52,11 +52,7 @@ core::Scene scene3(2);
 core::Scene* ActiveScene = &scene1;
 core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
 //check renderdoc
-//framebuffer
-    unsigned int framebuffer;
-    unsigned int textureColorbuffer;
-    unsigned int rbo;
-core::PostProcessing postProcessingHandler(framebuffer, textureColorbuffer, rbo, g_width, g_height);
+core::PostProcessing postProcessingHandler(g_width, g_height);
 std::vector<core::Texture*> NormalMaps;
 std::map<std::string, core::Model*> modelMap;
 std::map<std::string, core::Model*> Scene1Models;
@@ -334,7 +330,7 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 object->material.SetColor(glm::vec4(r, g, b, a));
                 object->transform.SetPosition(glm::vec3(pos.x, pos.y, pos.z));
                 object->transform.SetScale(glm::vec3(scale.x, scale.y, scale.z));
-                if (normalMapIndex != -1) {
+                if (normalMapIndex >= 0 && normalMapIndex < NormalMaps.size()) {
                     object->material.SetNormalMap(NormalMaps[normalMapIndex]);
                 }
 
@@ -456,8 +452,8 @@ int main()
     const GLuint lightVertexShader = generateShader("shaders/LightVertex.vs", GL_VERTEX_SHADER);
     const GLuint lightFragmentShader = generateShader("shaders/LightFragment.fs", GL_FRAGMENT_SHADER);
     //frame buffer shaders
-    const GLint fbVertexShader = generateShader("shaders/vertex.vs", GL_VERTEX_SHADER);
-    const GLint fbFragmentShader = generateShader("shaders/fbFragment.fs", GL_FRAGMENT_SHADER);
+    const GLuint fbVertexShader = generateShader("shaders/vertex.vs", GL_VERTEX_SHADER);
+    const GLuint fbFragmentShader = generateShader("shaders/fbFragment.fs", GL_FRAGMENT_SHADER);
 
     postProcessingHandler.SetShaders(fbVertexShader, fbFragmentShader);
 
@@ -506,6 +502,9 @@ int main()
     glDeleteShader(modelVertexShader);
     glDeleteShader(fragmentShader);
     glDeleteShader(textureShader);
+
+    glDeleteShader(lightVertexShader);
+    glDeleteShader(lightFragmentShader);
 
     glDeleteShader(fbVertexShader);
     glDeleteShader(fbFragmentShader);
@@ -693,7 +692,7 @@ int main()
     }
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
-    core::Model screenQuadModel({quad});
+    core::Model screenQuadModel({screenQuad});
 
     camera.UpdateCameraVectors();
 
@@ -719,12 +718,6 @@ int main()
     while (!glfwWindowShouldClose(window)) {
 
         postProcessingHandler.ScenePass();
-
-        // // first pass of framebuffer
-        // glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-        // glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // we're not using the stencil buffer now
-        // glEnable(GL_DEPTH_TEST);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -851,8 +844,11 @@ int main()
         currentTime = finishFrameTime;
     }
 
+    postProcessingHandler.DeleteFrameBuffers();
     glDeleteProgram(modelShaderProgram);
-    glDeleteFramebuffers(1, &framebuffer);
+    glDeleteProgram(textureShaderProgram);
+    glDeleteProgram(lightShaderProgram);
+    glDeleteProgram(frameBufferShaderProgram);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

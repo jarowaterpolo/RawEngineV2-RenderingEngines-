@@ -9,16 +9,16 @@
 namespace core {
     class PostProcessing {
         private:
-            unsigned int framebuffer;
-            unsigned int textureColorBuffer;
-            unsigned int framebuffer2;
-            unsigned int textureColorBuffer2;
-            unsigned int rbo;
+            unsigned int framebuffer = 0;
+            unsigned int textureColorBuffer = 0;
+            unsigned int framebuffer2 = 0;
+            unsigned int textureColorBuffer2 = 0;
+            unsigned int rbo = 0;
             unsigned int fbShaderProgram;
             int windowWidth;
             int windowHeight;
-            GLint fbVertexShader;
-            GLint fbFragmentShader;
+            GLuint fbVertexShader;
+            GLuint fbFragmentShader;
             GLint sceneTextureUniform;
             GLint fbEffectsUniform;
             GLint fbAdditionColorUniform;
@@ -30,15 +30,15 @@ namespace core {
             int effectAmount = 6;
             glm::vec4 framebufferAdditionColor = glm::vec4(0.0f,0.0f,0.2f,0.0f);
             glm::vec4 framebufferMultColor = glm::vec4(1.0f,1.0f,0.2f,1.0f);
-            PostProcessing(unsigned int framebuffer, unsigned int textureColorBuffer, unsigned int rbo,
-                int windowWidth, int windowHeight);
+            PostProcessing(int windowWidth, int windowHeight);
             void SetWindowSize(int width, int height);
-            void SetShaders(GLint vertex, GLint fragment);
+            void SetShaders(GLuint vertex, GLuint fragment);
             void SetShaderProgram(unsigned int fbShaderProgram);
             void SetUniforms();
             void CreateFrameBuffer();
             void ScenePass();
             void EffectPass(Model& screenModel);
+            void DeleteFrameBuffers();
     };
 }
 

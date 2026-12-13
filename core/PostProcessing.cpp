@@ -8,7 +8,7 @@
 #include <glad/glad.h>
 
 namespace core {
-    PostProcessing::PostProcessing(unsigned int framebuffer, unsigned int textureColorBuffer, unsigned int rbo, int windowWidth, int windowHeight) : framebuffer(framebuffer), textureColorBuffer(textureColorBuffer), rbo(rbo)
+    PostProcessing::PostProcessing(int windowWidth, int windowHeight)
     {
         this->windowWidth = windowWidth;
         this->windowHeight = windowHeight;
@@ -19,7 +19,7 @@ namespace core {
         windowHeight = height;
     }
 
-    void PostProcessing::SetShaders(GLint vertex, GLint fragment)
+    void PostProcessing::SetShaders(GLuint vertex, GLuint fragment)
     {
         fbVertexShader = vertex;
         fbFragmentShader = fragment;
@@ -38,8 +38,32 @@ namespace core {
         fbAdditionColorUniform = glGetUniformLocation(fbShaderProgram, "additionColor");
         fbMultColorUniform = glGetUniformLocation(fbShaderProgram, "multColor");
     }
+    void PostProcessing::DeleteFrameBuffers()
+    {
+        if (framebuffer != 0) {
+            glDeleteFramebuffers(1, &framebuffer);
+            framebuffer = 0;
+        }
+        if (textureColorBuffer != 0) {
+            glDeleteTextures(1, &textureColorBuffer);
+            textureColorBuffer = 0;
+        }
+        if (rbo != 0) {
+            glDeleteRenderbuffers(1, &rbo);
+            rbo = 0;
+        }
+        if (framebuffer2 != 0) {
+            glDeleteFramebuffers(1, &framebuffer2);
+            framebuffer2 = 0;
+        }
+        if (textureColorBuffer2 != 0) {
+            glDeleteTextures(1, &textureColorBuffer2);
+            textureColorBuffer2 = 0;
+        }
+    }
     void PostProcessing::CreateFrameBuffer()
     {
+        DeleteFrameBuffers();
         //start framebuffer setup
         //create framebuffer
         glGenFramebuffers(1, &framebuffer);

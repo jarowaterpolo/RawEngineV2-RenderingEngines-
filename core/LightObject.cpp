@@ -17,7 +17,7 @@ namespace core {
     LightObject::~LightObject() = default;
     LightObject& LightObject::operator=(const LightObject& anotherLightObject)
     {
-        if (this == &anotherLightObject) {
+        if (this != &anotherLightObject) {
             this->transform.SetPosition(anotherLightObject.transform.getPosition());
             this->color = anotherLightObject.color;
         }
