@@ -293,6 +293,10 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
             std::string modelName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
             lua_pop(lua, 1);
 
+            lua_getfield(lua, -1, "normalMapIndex");
+            int normalMapIndex = lua_isnumber(lua, -1) ? lua_tointeger(lua, -1) : -1;
+            lua_pop(lua, 1);
+
             float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
             lua_getfield(lua, -1, "color");
             if (lua_istable(lua, -1)) {
@@ -330,6 +334,9 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 object->material.SetColor(glm::vec4(r, g, b, a));
                 object->transform.SetPosition(glm::vec3(pos.x, pos.y, pos.z));
                 object->transform.SetScale(glm::vec3(scale.x, scale.y, scale.z));
+                if (normalMapIndex != -1) {
+                    object->material.SetNormalMap(NormalMaps[normalMapIndex]);
+                }
 
                 spawnedModels[modelName] = object;
             }
@@ -535,13 +542,13 @@ int main()
     NormalMaps = { &ConcreteWallNormal, &EarthCrackNormal, &HexagonPattern_Normal, &IceNormal, &RippleNormal, &WoodNormal, &NoNormal };
     core::Texture* ActiveNormalMap;
 
-    // ActiveNormalMap = &ConcreteWallNormal;
-    // ActiveNormalMap = &EarthCrackNormal;
-    // ActiveNormalMap = &HexagonPattern_Normal;
-    ActiveNormalMap = &RippleNormal;
-    // ActiveNormalMap = &WoodNormal;
-    // ActiveNormalMap = &IceNormal;
-    // ActiveNormalMap = &NoNormal;
+    // ActiveNormalMap = &ConcreteWallNormal; //0
+    // ActiveNormalMap = &EarthCrackNormal; //1
+    // ActiveNormalMap = &HexagonPattern_Normal; //2
+    // ActiveNormalMap = &IceNormal; //3
+    ActiveNormalMap = &RippleNormal; //4
+    // ActiveNormalMap = &WoodNormal; //5
+    // ActiveNormalMap = &NoNormal; //6
 
 #pragma  endregion
 
