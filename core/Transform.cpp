@@ -46,13 +46,13 @@ namespace core {
     void Transform::Scale(glm::vec3 scaleFactor) {
         scale *= scaleFactor;
         scaleMatrix = glm::scale(glm::mat4(1.0f), this->scale);
-
     }
     void Transform::SetPosition(glm::vec3 position)
     {
         translateMatrix[3][0] = position.x;
         translateMatrix[3][1] = position.y;
         translateMatrix[3][2] = position.z;
+        this->position = position;
     }
     void Transform::SetRotation(glm::vec3 rotationInDegrees)
     {

@@ -303,12 +303,23 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
             }
             lua_pop(lua, 1);
 
-            float x = 0.0f, y = 0.0f, z = 0.0f;
+            glm::vec3 pos = glm::vec3(0.0f);
+            // float x = 0.0f, y = 0.0f, z = 0.0f;
             lua_getfield(lua, -1, "pos");
             if (lua_istable(lua, -1)) {
-                lua_getfield(lua, -1, "x"); x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                lua_getfield(lua, -1, "y"); y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                lua_getfield(lua, -1, "z"); z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "x"); pos.x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "y"); pos.y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "z"); pos.z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+
+            glm::vec3 scale = glm::vec3(1.0f);
+            // float s = 0.0f, t = 0.0f, u = 0.0f;
+            lua_getfield(lua, -1, "scale");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "x"); scale.x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "y"); scale.y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "z"); scale.z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
             }
             lua_pop(lua, 1);
 
@@ -317,7 +328,8 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 // printf("%s", object->GetName().c_str());
                 object->SetName(modelName);
                 object->material.SetColor(glm::vec4(r, g, b, a));
-                object->transform.SetPosition(glm::vec3(x, y, z));
+                object->transform.SetPosition(glm::vec3(pos.x, pos.y, pos.z));
+                object->transform.SetScale(glm::vec3(scale.x, scale.y, scale.z));
 
                 spawnedModels[modelName] = object;
             }
@@ -538,6 +550,8 @@ int main()
         LoadSceneFromLua("Scene1.lua", &scene1, modelMap, &LO, Scene1Models, Scene1LightObjects);
         LoadSceneFromLua("Scene2.lua", &scene2, modelMap, &LO, Scene2Models, Scene2LightObjects);
         LoadSceneFromLua("Scene3.lua", &scene3, modelMap, &LO, Scene3Models, Scene3LightObjects);
+
+        Scene2LightObjects["LightObject1"]->SetIntensity(5);
 
         for (const auto &model : scene1.modelList) {
             if (model->material.GetNormalMap() == nullptr) {
@@ -785,22 +799,24 @@ int main()
         glfwGetCursorPos(window, &Xpos, &Ypos);
 
         if (ActiveScene->id == scene1.id) {
-            // suzanne->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            // suzanne2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
-            // suzanne2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            // cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
+            Scene1Models["Monke"]->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            Scene1Models["Monke2"]->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            Scene1Models["Monke2"]->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
+            Scene1Models["Cube"]->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
 
-            // glUseProgram(textureShaderProgram);
-            // glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() * quadModel.transform.getTransformMatrix()));
-            // glActiveTexture(GL_TEXTURE0);
-            // glUniform1i(textureUniform, 0);
-            // glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
-            // quadModel.render(drawMode);
-            // glBindVertexArray(0);
-            // glActiveTexture(GL_TEXTURE0);
+            glUseProgram(textureShaderProgram);
+            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() *  Scene1Models["QuadModel"]->transform.getTransformMatrix()));
+            glActiveTexture(GL_TEXTURE0);
+            glUniform1i(textureUniform, 0);
+            glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
+            Scene1Models["QuadModel"]->render(drawMode);
+            glBindVertexArray(0);
+            glActiveTexture(GL_TEXTURE0);
         }
         else if (ActiveScene->id == scene2.id) {
             // lightObject4->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.05f);
+            // Scene2LightObjects["LightObject1"]->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.005f);
+            Scene2LightObjects["LightObject1"]->transform.SetPosition(glm::vec3(0.0, sin(currentTime) * 4 - 1.5f, 5.0));
         }
 
         //first model(monke)
