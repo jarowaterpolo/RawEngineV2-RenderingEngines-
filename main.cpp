@@ -55,14 +55,12 @@ core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
 core::PostProcessing postProcessingHandler(g_width, g_height);
 std::vector<core::Texture*> NormalMaps;
 std::map<std::string, core::Model*> modelMap;
-std::map<std::string, core::Model*> Scene1Models;
-std::map<std::string, core::LightObject*> Scene1LightObjects;
-std::map<std::string, core::Model*> Scene2Models;
-std::map<std::string, core::LightObject*> Scene2LightObjects;
-std::map<std::string, core::Model*> Scene3Models;
-std::map<std::string, core::LightObject*> Scene3LightObjects;
+//for fps display
+float fpsCheckTime = 0;
+int frameCount = 0;
+int fps = 0;
 
-bool loadLua = true;
+bool loadLuaExtras = false;
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -253,8 +251,7 @@ void LuaStuff()
 }
 
 void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
-    std::map<std::string, core::Model*>& models, core::LightObject* LO,
-    std::map<std::string, core::Model*>& spawnedModels, std::map<std::string, core::LightObject*>& spawnedLightObjects)
+    std::map<std::string, core::Model*>& models, core::LightObject* LO)
 {
     lua_State* lua = luaL_newstate();
     luaL_openlibs(lua);
@@ -333,8 +330,6 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 if (normalMapIndex >= 0 && normalMapIndex < NormalMaps.size()) {
                     object->material.SetNormalMap(NormalMaps[normalMapIndex]);
                 }
-
-                spawnedModels[modelName] = object;
             }
 
             lua_pop(lua, 1); //pop models[i]
@@ -378,8 +373,6 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                     object->SetColor(glm::vec4(r, g, b, a));
                     object->transform.SetPosition(glm::vec3(x, y, z));
                     object->transform.SetScale(glm::vec3(object->GetIntensity() / 10.0f));
-
-                    spawnedLightObjects[lightObjectName] = object;
                 }
 
                 lua_pop(lua, 1);
@@ -389,16 +382,10 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
 
     lua_pop(lua, 2);
     lua_close(lua);
-    //
-    // core::LightObject* lightObject1 = scene1.Instantiate(*LO);
-    // lightObject1->SetName("LightObject1");
-    // lightObject1->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
-    // lightObject1->transform.Translate(glm::vec3(5,0,0));
 }
 
 int main()
 {
-
     glfwInit();
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -551,144 +538,30 @@ int main()
 
 #pragma  endregion
 
-    if (loadLua) {
-        // LuaStuff();
-        LoadSceneFromLua("Scene1.lua", &scene1, modelMap, &LO, Scene1Models, Scene1LightObjects);
-        LoadSceneFromLua("Scene2.lua", &scene2, modelMap, &LO, Scene2Models, Scene2LightObjects);
-        LoadSceneFromLua("Scene3.lua", &scene3, modelMap, &LO, Scene3Models, Scene3LightObjects);
-
-        Scene2LightObjects["LightObject1"]->SetIntensity(5);
-
-        for (const auto &model : scene1.modelList) {
-            if (model->material.GetNormalMap() == nullptr) {
-                model->material.SetNormalMap(ActiveNormalMap);
-            }
-        }
-        for (const auto &model : scene2.modelList) {
-            if (model->material.GetNormalMap() == nullptr) {
-                model->material.SetNormalMap(ActiveNormalMap);
-            }
-        }
-        for (const auto &model : scene3.modelList) {
-            if (model->material.GetNormalMap() == nullptr) {
-                model->material.SetNormalMap(ActiveNormalMap);
-            }
-        }
+    if (loadLuaExtras) {
+        LuaStuff();
     }
-    else {
-#pragma region Scene1 ---
 
-    core::Model* quad = scene1.Instantiate(quadModel);
-    quad->transform.Translate(glm::vec3(0,0,-5));
-    quad->transform.Scale(glm::vec3(5, 5, 1));
-    // quadModel.rotate(glm::vec3(0,0,1), glm::radians(180.0f));
-    quad->SetName("QuadModel");
+    LoadSceneFromLua("Scene1.lua", &scene1, modelMap, &LO);
+    LoadSceneFromLua("Scene2.lua", &scene2, modelMap, &LO);
+    LoadSceneFromLua("Scene3.lua", &scene3, modelMap, &LO);
 
-    core::Model* suzanne = scene1.Instantiate(suz);
-    core::Model* suzanne2 = scene1.Instantiate(suz);
-    suzanne->SetName("Monke");
-    suzanne2->SetName("Monke2");
-    suzanne->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
-    suzanne2->material.SetColor(glm::vec4(0.6f,.3f,0.0f,1.0f));
-    suzanne->material.SetSpecularIntensity(1e6);
-    suzanne2->material.SetSpecularIntensity(1e6);
-
-    core::Model* cube = scene1.Instantiate(box);
-    cube->material.SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
-    cube->SetName("Cube");
-
-    core::Model* lightTestSphere = scene1.Instantiate(LTS);
-    core::Model* lightTestSphere2 = scene1.Instantiate(LTS);
-    core::Model* lightTestSphere3 = scene1.Instantiate(LTS);
-    core::Model* lightTestSphere4 = scene1.Instantiate(LTS);
-    lightTestSphere->SetName("LightTestSphere");
-    lightTestSphere2->SetName("LightTestSphere2");
-    lightTestSphere3->SetName("LightTestSphere3");
-    lightTestSphere4->SetName("LightTestSphere4");
-    lightTestSphere->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    lightTestSphere2->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    lightTestSphere3->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    lightTestSphere4->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-
-    lightTestSphere->transform.Translate(glm::vec3(-8,0,1));
-    lightTestSphere2->transform.Translate(glm::vec3(8,0,1));
-    lightTestSphere3->transform.Translate(glm::vec3(0,8,1));
-    lightTestSphere4->transform.Translate(glm::vec3(0,-8,1));
-
-    core::LightObject* lightObject1 = scene1.Instantiate(LO);
-    core::LightObject* lightObject2 = scene1.Instantiate(LO);
-    core::LightObject* lightObject3 = scene1.Instantiate(LO);
-    lightObject1->SetName("LightObject1");
-    lightObject2->SetName("LightObject2");
-    lightObject3->SetName("LightObject3");
-    lightObject1->SetColor(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
-    lightObject1->transform.Translate(glm::vec3(5,0,0));
-    lightObject1->transform.SetScale(glm::vec3(lightObject1->GetIntensity()/10));
-    lightObject2->SetColor(glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
-    lightObject2->transform.Translate(glm::vec3(-5,0,0));
-    lightObject2->transform.SetScale(glm::vec3(lightObject2->GetIntensity()/10));
-    lightObject3->transform.SetScale(glm::vec3(lightObject3->GetIntensity()/10));
+    scene2.GetLight("LightObject1")->SetIntensity(5);
 
     for (const auto &model : scene1.modelList) {
         if (model->material.GetNormalMap() == nullptr) {
             model->material.SetNormalMap(ActiveNormalMap);
         }
     }
-
-#pragma endregion
-#pragma region Scene2 ---
-    core::Model* testingCube = scene2.Instantiate(TestCube);
-    testingCube->SetName("TestCube");
-    testingCube->transform.Translate(glm::vec3(-5,0,0));
-    testingCube->material.SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-    testingCube->material.SetNormalMap(&RippleNormal);
-
-    core::Model* lightTestSphere5 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere6 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere7 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere8 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere9 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere10 = scene2.Instantiate(LTS);
-    core::Model* lightTestSphere11 = scene2.Instantiate(LTS);
-
-    lightTestSphere5->SetName("LightTestSphere5");
-    lightTestSphere6->SetName("LightTestSphere6");
-    lightTestSphere7->SetName("LightTestSphere7");
-    lightTestSphere8->SetName("LightTestSphere8");
-    lightTestSphere9->SetName("LightTestSphere9");
-    lightTestSphere10->SetName("LightTestSphere10");
-    lightTestSphere11->SetName("LightTestSphere11");
-
-    lightTestSphere5->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    lightTestSphere6->material.SetColor(glm::vec4(0.0f, 0.5f, 1.0f, 1.0f));
-    lightTestSphere7->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-    lightTestSphere8->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-    lightTestSphere9->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-    lightTestSphere10->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-    lightTestSphere11->material.SetColor(glm::vec4(1.0f, 0.5f, 0.0f, 1.0f));
-
-    lightTestSphere5->transform.Translate(glm::vec3(-2,1,0));
-    lightTestSphere6->transform.Translate(glm::vec3(2,1,0));
-    lightTestSphere7->transform.Translate(glm::vec3(-3,-4,0));
-    lightTestSphere8->transform.Translate(glm::vec3(-1.5,-4.5,0));
-    lightTestSphere9->transform.Translate(glm::vec3(0,-5,0));
-    lightTestSphere10->transform.Translate(glm::vec3(1.5,-4.5,0));
-    lightTestSphere11->transform.Translate(glm::vec3(3,-4,0));
-
-    core::LightObject* lightObject4 = scene2.Instantiate(LO);
-    lightObject4->SetName("LightObject4");
-    lightObject4->SetColor(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-    lightObject4->SetIntensity(5);
-    lightObject4->transform.Translate(glm::vec3(0,-1,5));
-    lightObject4->transform.SetScale(glm::vec3(lightObject4->GetIntensity()/10));
-
     for (const auto &model : scene2.modelList) {
         if (model->material.GetNormalMap() == nullptr) {
             model->material.SetNormalMap(ActiveNormalMap);
         }
     }
-
-#pragma endregion
+    for (const auto &model : scene3.modelList) {
+        if (model->material.GetNormalMap() == nullptr) {
+            model->material.SetNormalMap(ActiveNormalMap);
+        }
     }
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
@@ -723,6 +596,7 @@ int main()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         ImGui::Begin("Raw Engine v2");
+        ImGui::Text("FPS: %d", fps);
         //wireframe button
         if (ImGui::Button("Toggle Wireframe", ImVec2(120, 60))) {
             if (drawMode == GL_TRIANGLES) {
@@ -799,24 +673,23 @@ int main()
         glfwGetCursorPos(window, &Xpos, &Ypos);
 
         if (ActiveScene->id == scene1.id) {
-            Scene1Models["Monke"]->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            Scene1Models["Monke2"]->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            Scene1Models["Monke2"]->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
-            Scene1Models["Cube"]->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
+            scene1.GetModel("Monke")->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            scene1.GetModel("Monke2")->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            scene1.GetModel("Monke2")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
+            scene1.GetModel("Cube")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
 
             glUseProgram(textureShaderProgram);
-            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() *  Scene1Models["QuadModel"]->transform.getTransformMatrix()));
+            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() *  scene1.GetModel("QuadModel")->transform.getTransformMatrix()));
             glActiveTexture(GL_TEXTURE0);
             glUniform1i(textureUniform, 0);
             glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
-            Scene1Models["QuadModel"]->render(drawMode);
+            scene1.GetModel("QuadModel")->render(drawMode);
             glBindVertexArray(0);
             glActiveTexture(GL_TEXTURE0);
         }
         else if (ActiveScene->id == scene2.id) {
-            // lightObject4->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.05f);
             // Scene2LightObjects["LightObject1"]->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.005f);
-            Scene2LightObjects["LightObject1"]->transform.SetPosition(glm::vec3(0.0, sin(currentTime) * 4 - 1.5f, 5.0));
+            scene2.GetLight("LightObject1")->transform.SetPosition(glm::vec3(0.0, sin(currentTime) * 4 - 1.5f, 5.0));
         }
 
         //first model(monke)
@@ -842,6 +715,15 @@ int main()
         finishFrameTime = glfwGetTime();
         deltaTime = static_cast<float>(finishFrameTime - currentTime);
         currentTime = finishFrameTime;
+
+        frameCount++;
+        fpsCheckTime += deltaTime;
+        if (fpsCheckTime >= 1.0f)
+        {
+            fps = static_cast<int>(frameCount/fpsCheckTime);
+            frameCount = 0;
+            fpsCheckTime -= 1.0f;
+        }
     }
 
     postProcessingHandler.DeleteFrameBuffers();

@@ -19,4 +19,18 @@ namespace core {
         modelList.push_back(std::make_unique<Model>(std::move(model)));
         return modelList.back().get();
     }
+
+    Model* Scene::GetModel(const std::string& name) {
+        for (const auto& model : modelList) {
+            if (model->GetName() == name) return model.get();
+        }
+        return nullptr;
+    }
+
+    LightObject* Scene::GetLight(const std::string& name) {
+        for (const auto& light : lightList) {
+            if (light->GetName() == name) return light.get();
+        }
+        return nullptr;
+    }
 }
