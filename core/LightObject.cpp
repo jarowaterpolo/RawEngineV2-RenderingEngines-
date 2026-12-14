@@ -32,9 +32,9 @@ namespace core {
     {
         this->intensity = intensity;
     }
-    void LightObject::SetSelectedType(int selectedType)
+    void LightObject::SetLightType(int selectedType)
     {
-        this->SelectedType = selectedType;
+        this->lightType = selectedType;
     }
 
     void LightObject::SetDirection(glm::vec3 direction)
@@ -64,9 +64,9 @@ namespace core {
         return this->lightModel;
     }
 
-    int LightObject::GetSelectedType() const
+    int LightObject::GetLightType() const
     {
-        return this->SelectedType;
+        return this->lightType;
     }
     glm::vec3 LightObject::GetDirection() const
     {

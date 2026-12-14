@@ -185,7 +185,7 @@ void ImGuiTab(core::Model* model)
 void ImGuiTab(core::LightObject* lightObject)
 {
     if (ImGui::CollapsingHeader(lightObject->GetName().c_str())) {
-        if (lightObject->GetSelectedType() != 1) {
+        if (lightObject->GetLightType() != 1) {
             if (ImGui::TreeNode("Transform")) {
                 glm::vec3 newPos = lightObject->transform.getPosition();
                 if (ImGui::DragFloat3("Position", value_ptr(newPos)))
@@ -200,7 +200,7 @@ void ImGuiTab(core::LightObject* lightObject)
             if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
                 lightObject->SetColor(newColor);
             }
-            if (lightObject->GetSelectedType() == 0) {
+            if (lightObject->GetLightType() == 0) {
                 float newIntensity = lightObject->GetIntensity();
                 if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
                     lightObject->SetIntensity(newIntensity);
@@ -209,19 +209,19 @@ void ImGuiTab(core::LightObject* lightObject)
             }
             ImGui::TreePop();
         }
-        int newSelectedType = lightObject->GetSelectedType();
+        int newSelectedType = lightObject->GetLightType();
         if (ImGui::Combo("LightType", &newSelectedType, lightObject->lightTypes.data(), static_cast<int>(lightObject->lightTypes.size())))
         {
             // printf("%d", newSelectedType);
-            lightObject->SetSelectedType(newSelectedType);
+            lightObject->SetLightType(newSelectedType);
         }
-        if (lightObject->GetSelectedType() != 0) {
+        if (lightObject->GetLightType() != 0) {
             glm::vec3 newDirection = lightObject->GetDirection();
             if (ImGui::DragFloat3("Direction", value_ptr(newDirection)))
             {
                 lightObject->SetDirection(newDirection);
             }
-            if (lightObject->GetSelectedType() == 2) {
+            if (lightObject->GetLightType() == 2) {
                 glm::vec2 newCutOff = lightObject->GetCutOff();
                 if (ImGui::DragFloat2("CutOff", value_ptr(newCutOff)))
                 {
@@ -394,12 +394,28 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
             }
             lua_pop(lua, 1);
 
+            lua_getfield(lua, -1, "lightType");
+            int lightType = lua_isnumber(lua, -1) ? lua_tointeger(lua, -1) : -1;
+            lua_pop(lua, 1);
+
+            float Co = 0.0f, Ci = 0.0f; //outer cutoff, inner cutoff
+            lua_getfield(lua, -1, "cutOff");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "x"); Co = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "y"); Ci = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+
             if (LO != nullptr) {
                 auto object = scene->Instantiate(*LO);
                 object->SetName(lightObjectName);
                 object->SetColor(glm::vec4(r, g, b, a));
                 object->transform.SetPosition(glm::vec3(x, y, z));
                 object->transform.SetScale(glm::vec3(object->GetIntensity() / 10.0f));
+                if (lightType >= 0 && lightType < object->lightTypes.size()) {
+                    object->SetLightType(lightType);
+                }
+                object->SetCutOff(glm::vec2(Co,Ci));
             }
 
             lua_pop(lua, 1);

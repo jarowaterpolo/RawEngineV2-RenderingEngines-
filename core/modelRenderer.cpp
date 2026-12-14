@@ -71,7 +71,7 @@ namespace core {
                 glUniform3fv(lightPositionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetPos()));
                 glUniform1f(lightSpecularIntensityUniformLocation, specularIntensity);
                 glUniform1f(lightIntensityUniformLocation, ActiveScene->lightList[i]->GetIntensity());
-                glUniform1i(lightTypeUniformLocation, ActiveScene->lightList[i]->GetSelectedType());
+                glUniform1i(lightTypeUniformLocation, ActiveScene->lightList[i]->GetLightType());
                 glUniform3fv(lightDirectionUniformLocation, 1, glm::value_ptr(ActiveScene->lightList[i]->GetDirection()));
                 glm::vec2 cutOff = ActiveScene->lightList[i]->GetCutOff();
                 glUniform1f(lightCutOffUniformLocation, cutOff.x);

@@ -103,7 +103,7 @@ void main()
                 float epsilon = lights[i].innerCutOffDegrees - lights[i].cutOffDegrees;
                 float intensity = clamp((degreesBetweenVectors - lights[i].cutOffDegrees) / epsilon, 0.0, 1.0);
 
-                result += diffuseColor + specularColor;
+                result += (diffuseColor + specularColor) * intensity;
             }
         }
     }
