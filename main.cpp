@@ -237,10 +237,27 @@ void LuaStuff()
     //Lua Stuff
 
     lua_State* lua = luaL_newstate();
-    luaL_openlibs(lua);
-    luaL_loadfile(lua, "main.lua");
+    if (lua == nullptr) {
+        printf("Could not create Lua state.\n");
+        return;
+    }
 
-    lua_call(lua, 0, 0);
+    luaL_openlibs(lua);
+    if (luaL_loadfile(lua, "main.lua") != LUA_OK) {
+        const char* errorMessage = lua_tostring(lua, -1);
+        printf("Could not load main.lua: %s\n",
+            errorMessage != nullptr ? errorMessage : "unknown Lua error");
+        lua_close(lua);
+        return;
+    }
+
+    if (lua_pcall(lua, 0, 0, 0) != LUA_OK) {
+        const char* errorMessage = lua_tostring(lua, -1);
+        printf("Error running main.lua: %s\n",
+            errorMessage != nullptr ? errorMessage : "unknown Lua error");
+        lua_close(lua);
+        return;
+    }
 
     lua_getglobal(lua, "num");
     if (lua_isnumber(lua, -1)) {
@@ -250,18 +267,29 @@ void LuaStuff()
     lua_pop(lua, 1);
 
     lua_getglobal(lua, "MouseClick");
+    if (!lua_isfunction(lua, -1)) {
+        printf("main.lua does not define a MouseClick function.\n");
+        lua_close(lua);
+        return;
+    }
+
     lua_pushinteger(lua, 20);
     lua_pushinteger(lua, 30);
     lua_pushstring(lua, "Middle Button");
 
-    lua_call(lua, 3, 4);
+    if (lua_pcall(lua, 3, 4, 0) != LUA_OK) {
+        const char* errorMessage = lua_tostring(lua, -1);
+        printf("Error calling MouseClick: %s\n",
+            errorMessage != nullptr ? errorMessage : "unknown Lua error");
+        lua_close(lua);
+        return;
+    }
 
     int top = lua_gettop(lua);
     for (int i = 1; i <= top; i++) {
-        if (!lua_isnil(lua, -1)) {
-            int value = lua_tonumber(lua, -1);
+        if (lua_isnumber(lua, i)) {
+            int value = static_cast<int>(lua_tointeger(lua, i));
             printf("[%d] = %d\n", i, value);
-            lua_pop(lua, 1);
         }
     }
 
@@ -273,12 +301,19 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
     std::map<std::string, core::Model*>& models, core::LightObject* LO)
 {
     lua_State* lua = luaL_newstate();
+    if (lua == nullptr) {
+        printf("Could not create Lua state for %s.\n", filename.c_str());
+        return;
+    }
+
     luaL_openlibs(lua);
 
     printf("load scene with id %d with lua \n", scene->id);
 
     if (luaL_dofile(lua, filename.c_str()) != LUA_OK) {
-        printf("Error loading file: %s\n", lua_tostring(lua, -1));
+        const char* errorMessage = lua_tostring(lua, -1);
+        printf("Error loading or running %s: %s\n", filename.c_str(),
+            errorMessage != nullptr ? errorMessage : "unknown Lua error");
         lua_close(lua);
         return;
     }
