@@ -35,7 +35,10 @@ namespace core {
         //light amount
         lightsAmountUniformLocation = glGetUniformLocation(modelShaderProgram, "lightsAmount");
         lightAmbientIntensityUniformLocation = glGetUniformLocation(modelShaderProgram, "ambientIntensity");
-        //normal map
+        //maps
+        useDiffuseMapUniformLocation = glGetUniformLocation(modelShaderProgram, "useDiffuseMap");
+        diffuseMapUniformLocation = glGetUniformLocation(modelShaderProgram, "diffuseMap");
+        useNormalMapUniformLocation = glGetUniformLocation(modelShaderProgram, "useNormalMap");
         normalMapUniformLocation = glGetUniformLocation(modelShaderProgram, "normalMap");
         // camera
         cameraPositionUniformLocation = glGetUniformLocation(modelShaderProgram, "cameraPos");
@@ -76,9 +79,25 @@ namespace core {
             }
         }
 
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(normalMapUniformLocation, 0);
-        glBindTexture(GL_TEXTURE_2D, model.material.GetNormalMap()->getId());
+        if (model.material.GetDiffuseMap() != nullptr) {
+            glUniform1i(useDiffuseMapUniformLocation, 1);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, model.material.GetDiffuseMap()->getId());
+            glUniform1i(diffuseMapUniformLocation, 0);
+        }
+        else {
+            glUniform1i(useDiffuseMapUniformLocation, 0);
+        }
+
+        if (model.material.GetNormalMap() != nullptr) {
+            glUniform1i(useNormalMapUniformLocation, 1);
+            glActiveTexture(GL_TEXTURE1);
+            glUniform1i(normalMapUniformLocation, 1);
+            glBindTexture(GL_TEXTURE_2D, model.material.GetNormalMap()->getId());
+        }
+        else {
+            glUniform1i(useNormalMapUniformLocation, 0);
+        }
 
         glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.getTransformMatrix()));
         glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * model.transform.getTransformMatrix()));

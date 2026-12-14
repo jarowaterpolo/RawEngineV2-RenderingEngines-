@@ -37,7 +37,10 @@ namespace core {
             GLint lightInnerCutOffUniformLocation;
 
             GLint lightsAmountUniformLocation;
-            //normal map
+            //maps
+            GLint useDiffuseMapUniformLocation;
+            GLint diffuseMapUniformLocation;
+            GLint useNormalMapUniformLocation;
             GLint normalMapUniformLocation;
 
         public:

@@ -53,6 +53,7 @@ core::Scene* ActiveScene = &scene1;
 core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
 //check renderdoc
 core::PostProcessing postProcessingHandler(g_width, g_height);
+std::vector<core::Texture*> DiffuseMaps;
 std::vector<core::Texture*> NormalMaps;
 std::map<std::string, core::Model*> modelMap;
 //for fps display
@@ -287,6 +288,10 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
             std::string modelName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
             lua_pop(lua, 1);
 
+            lua_getfield(lua, -1, "diffuseMapIndex");
+            int diffuseMapIndex = lua_isnumber(lua, -1) ? lua_tointeger(lua, -1) : -1;
+            lua_pop(lua, 1);
+
             lua_getfield(lua, -1, "normalMapIndex");
             int normalMapIndex = lua_isnumber(lua, -1) ? lua_tointeger(lua, -1) : -1;
             lua_pop(lua, 1);
@@ -328,6 +333,9 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 object->material.SetColor(glm::vec4(r, g, b, a));
                 object->transform.SetPosition(glm::vec3(pos.x, pos.y, pos.z));
                 object->transform.SetScale(glm::vec3(scale.x, scale.y, scale.z));
+                if (diffuseMapIndex >= 0 && diffuseMapIndex < DiffuseMaps.size()) {
+                    object->material.SetDiffuseMap(DiffuseMaps[diffuseMapIndex]);
+                }
                 if (normalMapIndex >= 0 && normalMapIndex < NormalMaps.size()) {
                     object->material.SetNormalMap(NormalMaps[normalMapIndex]);
                 }
@@ -336,48 +344,48 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
             lua_pop(lua, 1); //pop models[i]
         }
         lua_pop(lua, 1); // pop models
+    }
 
-        //light objects
-        lua_getfield(lua, -1, "lightObjects");
-        if (lua_istable(lua, -1)) {
-            int numObjects = lua_rawlen(lua, -1);
+    //light objects
+    lua_getfield(lua, -1, "lightObjects");
+    if (lua_istable(lua, -1)) {
+        int numObjects = lua_rawlen(lua, -1);
 
-            for (int i = 1; i <= numObjects; i++) {
-                lua_rawgeti(lua, -1, i);
+        for (int i = 1; i <= numObjects; i++) {
+            lua_rawgeti(lua, -1, i);
 
-                lua_getfield(lua, -1, "name");
-                std::string lightObjectName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
-                lua_pop(lua, 1);
+            lua_getfield(lua, -1, "name");
+            std::string lightObjectName = lua_isstring(lua, -1) ? lua_tostring(lua, -1) : "Unnamed";
+            lua_pop(lua, 1);
 
-                float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
-                lua_getfield(lua, -1, "color");
-                if (lua_istable(lua, -1)) {
-                    lua_getfield(lua, -1, "r"); r = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                    lua_getfield(lua, -1, "g"); g = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                    lua_getfield(lua, -1, "b"); b = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                    lua_getfield(lua, -1, "a"); a = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                }
-                lua_pop(lua, 1);
-
-                float x = 0.0f, y = 0.0f, z = 0.0f;
-                lua_getfield(lua, -1, "pos");
-                if (lua_istable(lua, -1)) {
-                    lua_getfield(lua, -1, "x"); x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                    lua_getfield(lua, -1, "y"); y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                    lua_getfield(lua, -1, "z"); z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
-                }
-                lua_pop(lua, 1);
-
-                if (LO != nullptr) {
-                    auto object = scene->Instantiate(*LO);
-                    object->SetName(lightObjectName);
-                    object->SetColor(glm::vec4(r, g, b, a));
-                    object->transform.SetPosition(glm::vec3(x, y, z));
-                    object->transform.SetScale(glm::vec3(object->GetIntensity() / 10.0f));
-                }
-
-                lua_pop(lua, 1);
+            float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+            lua_getfield(lua, -1, "color");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "r"); r = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "g"); g = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "b"); b = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "a"); a = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
             }
+            lua_pop(lua, 1);
+
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            lua_getfield(lua, -1, "pos");
+            if (lua_istable(lua, -1)) {
+                lua_getfield(lua, -1, "x"); x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "y"); y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+                lua_getfield(lua, -1, "z"); z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+
+            if (LO != nullptr) {
+                auto object = scene->Instantiate(*LO);
+                object->SetName(lightObjectName);
+                object->SetColor(glm::vec4(r, g, b, a));
+                object->transform.SetPosition(glm::vec3(x, y, z));
+                object->transform.SetScale(glm::vec3(object->GetIntensity() / 10.0f));
+            }
+
+            lua_pop(lua, 1);
         }
     }
 
@@ -500,7 +508,6 @@ int main()
 
 #pragma region load models ---
     core::Mesh quad = core::Mesh::generateQuad();
-    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
     core::Model quadModel({quad});
     modelMap["quad"] = &quadModel;
     core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
@@ -513,6 +520,14 @@ int main()
     modelMap["TestCube"] = &TestCube;
     core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
 
+    //Diffuse maps
+    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
+    cmgtGatoTexture.name = "CMGaToDiffuse";
+    DiffuseMaps = { &cmgtGatoTexture };
+
+    //Normal maps
+    core::Texture NoNormal("textures/None.png");
+    NoNormal.name = "NoNormal";
     core::Texture ConcreteWallNormal("textures/ConcreteWall_normal.png");
     ConcreteWallNormal.name = "ConcreteWallNormal";
     core::Texture EarthCrackNormal("textures/EarthCrackNormal.png");
@@ -525,18 +540,19 @@ int main()
     RippleNormal.name = "RippleNormal";
     core::Texture WoodNormal("textures/WoodNormals.png");
     WoodNormal.name = "WoodNormal";
-    core::Texture NoNormal("textures/None.png");
-    NoNormal.name = "NoNormal";
-    NormalMaps = { &ConcreteWallNormal, &EarthCrackNormal, &HexagonPattern_Normal, &IceNormal, &RippleNormal, &WoodNormal, &NoNormal };
+    core::Texture CMGTGatoNormal("textures/CMGaTo_crop_normal.png");
+    CMGTGatoNormal.name = "CMGaToNormal";
+    NormalMaps = { &NoNormal, &ConcreteWallNormal, &EarthCrackNormal, &HexagonPattern_Normal, &IceNormal, &RippleNormal, &WoodNormal, &CMGTGatoNormal };
     core::Texture* ActiveNormalMap;
 
-    // ActiveNormalMap = &ConcreteWallNormal; //0
-    // ActiveNormalMap = &EarthCrackNormal; //1
-    // ActiveNormalMap = &HexagonPattern_Normal; //2
-    // ActiveNormalMap = &IceNormal; //3
-    ActiveNormalMap = &RippleNormal; //4
-    // ActiveNormalMap = &WoodNormal; //5
-    // ActiveNormalMap = &NoNormal; //6
+    ActiveNormalMap = &NoNormal; //0
+    // ActiveNormalMap = &ConcreteWallNormal; //1
+    // ActiveNormalMap = &EarthCrackNormal; //2
+    // ActiveNormalMap = &HexagonPattern_Normal; //3
+    // ActiveNormalMap = &IceNormal; //4
+    // ActiveNormalMap = &RippleNormal; //5
+    // ActiveNormalMap = &WoodNormal; //6
+    // ActiveNormalMap = &CMGTGatoNormal; //7
 
 #pragma  endregion
 

@@ -7,6 +7,9 @@ in mat3 TBN; //world to normal space
 uniform float colorMult;
 uniform vec4 uniformColor;
 uniform float smoothness;
+uniform bool useDiffuseMap;
+uniform sampler2D diffuseMap;
+uniform bool useNormalMap;
 uniform sampler2D normalMap;
 uniform vec3 cameraPos;
 
@@ -27,17 +30,26 @@ uniform float ambientIntensity;
 
 void main()
 {
-    vec4 result = vec4(0,0,0,1);
+    vec4 result = vec4(0, 0, 0, 1);
     vec3 normal = fNor; //world space
 
-    vec3 T_normal = texture(normalMap, uv).rgb;
-    T_normal = T_normal * 2.0 - 1.0;
-    normal = normalize(TBN *
-//                       vec3(0,0,-1));
-                       T_normal);
-    //normal space
+    if (useNormalMap) {
+        vec3 T_normal = texture(normalMap, uv).rgb;
+        T_normal = T_normal * 2.0 - 1.0;
+        normal = normalize(TBN *
+                           //                       vec3(0,0,-1));
+                           T_normal);//normal space
 
-//    normal = vec3(0.0, 0.0, 1.0);
+//        normal = normalize(T_normal);//normal space
+
+        //    normal = vec3(0.0, 0.0, 1.0);
+    }
+
+    vec4 baseColor = uniformColor;
+    if (useDiffuseMap) {
+        vec4 diffuse = texture(diffuseMap, uv);
+        baseColor *= diffuse;
+    }
 
 
     for (int i = 0; i < lightsAmount; i++) {
@@ -46,8 +58,8 @@ void main()
             vec3 direction =  lights[i].position - fPos; //world space
 //            vec3 direction =  fPos - lights[i].position; //world space
             direction = TBN * direction; //normal space
-            vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0) * lights[i].color * uniformColor;
-//            vec4 diffuseColor = max(dot(normalize(direction), normalize(normal)), 0) * lights[i].color * uniformColor;
+            vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0) * lights[i].color * baseColor;
+//            vec4 diffuseColor = max(dot(normalize(direction), normalize(normal)), 0) * lights[i].color * baseColor;
             //s
             vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
             vec3 view = normalize(cameraPos - fPos); //world space
@@ -71,7 +83,7 @@ void main()
             vec3 direction = normalize(lights[i].lightDirection); //world space
             direction = direction * TBN; //normal space
             float diff = max(dot(normalize(normal), normalize(direction)), 0.0);
-            vec4 diffuseColor = diff * lights[i].color * uniformColor;
+            vec4 diffuseColor = diff * lights[i].color * baseColor;
 
             //s
             vec4 specularColor = vec4(0.0);
@@ -94,7 +106,7 @@ void main()
                 vec3 direction = lights[i].position - fPos; //world space
                 direction = direction * TBN; //normal space
 
-                vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0.0f) * lights[i].color * uniformColor;
+                vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0.0f) * lights[i].color * baseColor;
                 //s
                 vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
                 vec3 view = normalize(cameraPos - fPos); //world space
@@ -111,7 +123,7 @@ void main()
     result.a = 1;
 
     //a
-    vec4 ambientColor = ambientIntensity * uniformColor;
+    vec4 ambientColor = ambientIntensity * baseColor;
     ambientColor.a = 1.0f;
 
     FragColor = ambientColor + result;

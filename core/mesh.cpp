@@ -57,11 +57,14 @@ namespace core {
         };
         const std::vector<GLuint> indices = {0, 1, 2, 3, 4, 5};
 
+        const glm::vec3 tangent = glm::vec3(1.0f, 0.0f, 0.0f); //x-axis
+        const glm::vec3 bitangent = glm::vec3(0.0f, 1.0f, 0.0f); //y-axis
+
         std::vector<Vertex> vertexVector;
         vertexVector.reserve(6);
         for (int i = 0; i < 6; ++i) {
             //testing
-            vertexVector.emplace_back(pos[i], normals[i], uvs[i], glm::vec3(0), glm::vec3(0));
+            vertexVector.emplace_back(pos[i], normals[i], uvs[i], tangent, bitangent);
         }
 
         return Mesh(vertexVector, indices);
