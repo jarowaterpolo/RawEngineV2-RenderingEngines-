@@ -132,9 +132,26 @@ void ImGuiTab(core::Model* model)
             ImGui::TreePop();
         }
         if (ImGui::TreeNode("Material")) {
+            core::Texture* newDiffuseMap = model->material.GetDiffuseMap();
+
+            if (ImGui::BeginCombo("##diffuseCombo", newDiffuseMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
+            {
+                for (int n = 0; n < DiffuseMaps.size(); n++)
+                {
+                    bool is_selected = (newDiffuseMap == DiffuseMaps[n]); // You can store your selection however you want, outside or inside your objects
+                    if (ImGui::Selectable(DiffuseMaps[n]->name.c_str(), is_selected)) {
+                        newDiffuseMap = DiffuseMaps[n];
+                        model->material.SetDiffuseMap(DiffuseMaps[n]);
+                    }
+                    if (is_selected)
+                        ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
+                }
+                ImGui::EndCombo();
+            }
+
             core::Texture* newNormalMap = model->material.GetNormalMap();
 
-            if (ImGui::BeginCombo("##combo", newNormalMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
+            if (ImGui::BeginCombo("##normalCombo", newNormalMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
             {
                 for (int n = 0; n < NormalMaps.size(); n++)
                 {
@@ -521,9 +538,36 @@ int main()
     core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
 
     //Diffuse maps
-    core::Texture cmgtGatoTexture("textures/CMGaTo_crop.png");
-    cmgtGatoTexture.name = "CMGaToDiffuse";
-    DiffuseMaps = { &cmgtGatoTexture };
+    core::Texture NoDiffuse("textures/diffuse/None.png");
+    NoDiffuse.name = "NoDiffuse";
+    core::Texture ConcreteWallDiffuse("textures/diffuse/ConcreteWall_diffuse.png");
+    ConcreteWallDiffuse.name = "ConcreteWallDiffuse";
+    core::Texture EarthCrackDiffuse("textures/diffuse/EarthCrackDiffuse.png");
+    EarthCrackDiffuse.name = "EarthCrackDiffuse";
+    core::Texture HexagonPattern_Diffuse("textures/diffuse/HexagonPattern_Diffuse.png");
+    HexagonPattern_Diffuse.name = "HexagonPattern_Diffuse";
+    core::Texture IceDiffuse("textures/diffuse/IceDiffuse.png");
+    IceDiffuse.name = "IceDiffuse";
+    core::Texture RippleDiffuse("textures/diffuse/RippleDiffuse.png");
+    RippleDiffuse.name = "RippleDiffuse";
+    core::Texture WoodDiffuse("textures/diffuse/WoodDiffuse.png");
+    WoodDiffuse.name = "WoodDiffuse";
+    core::Texture CMGatoDiffuse("textures/diffuse/CMGaTo_crop.png");
+    CMGatoDiffuse.name = "CMGaToDiffuse";
+    core::Texture SpeakerDiffuse("textures/diffuse/SpeakerDiffuse.png");
+    SpeakerDiffuse.name = "SpeakerDiffuse";
+    DiffuseMaps = { &NoDiffuse, &ConcreteWallDiffuse, &EarthCrackDiffuse, &HexagonPattern_Diffuse, &IceDiffuse, &RippleDiffuse, &WoodDiffuse, &CMGatoDiffuse, &SpeakerDiffuse };
+    core::Texture* ActiveDiffuseMap;
+
+    ActiveDiffuseMap = &NoDiffuse; //0
+    // ActiveDiffuseMap = &ConcreteWallDiffuse; //1
+    // ActiveDiffuseMap = &EarthCrackDiffuse; //2
+    // ActiveDiffuseMap = &HexagonPattern_Diffuse; //3
+    // ActiveDiffuseMap = &IceDiffuse; //4
+    // ActiveDiffuseMap = &RippleDiffuse; //5
+    // ActiveDiffuseMap = &WoodDiffuse; //6
+    // ActiveDiffuseMap = &CMGatoDiffuse; //7
+    // ActiveDiffuseMap = &SpeakerDiffuse; //8
 
     //Normal maps
     core::Texture NoNormal("textures/normals/NoneNormal.png");
@@ -567,16 +611,25 @@ int main()
     scene2.GetLight("LightObject1")->SetIntensity(5);
 
     for (const auto &model : scene1.modelList) {
+        if (model->material.GetDiffuseMap() == nullptr) {
+            model->material.SetDiffuseMap(ActiveDiffuseMap);
+        }
         if (model->material.GetNormalMap() == nullptr) {
             model->material.SetNormalMap(ActiveNormalMap);
         }
     }
     for (const auto &model : scene2.modelList) {
+        if (model->material.GetDiffuseMap() == nullptr) {
+            model->material.SetDiffuseMap(ActiveDiffuseMap);
+        }
         if (model->material.GetNormalMap() == nullptr) {
             model->material.SetNormalMap(ActiveNormalMap);
         }
     }
     for (const auto &model : scene3.modelList) {
+        if (model->material.GetDiffuseMap() == nullptr) {
+            model->material.SetDiffuseMap(ActiveDiffuseMap);
+        }
         if (model->material.GetNormalMap() == nullptr) {
             model->material.SetNormalMap(ActiveNormalMap);
         }
