@@ -526,21 +526,21 @@ int main()
     DiffuseMaps = { &cmgtGatoTexture };
 
     //Normal maps
-    core::Texture NoNormal("textures/None.png");
+    core::Texture NoNormal("textures/normals/NoneNormal.png");
     NoNormal.name = "NoNormal";
-    core::Texture ConcreteWallNormal("textures/ConcreteWall_normal.png");
+    core::Texture ConcreteWallNormal("textures/normals/ConcreteWall_normal.png");
     ConcreteWallNormal.name = "ConcreteWallNormal";
-    core::Texture EarthCrackNormal("textures/EarthCrackNormal.png");
+    core::Texture EarthCrackNormal("textures/normals/EarthCrackNormal.png");
     EarthCrackNormal.name = "EarthCrackNormal";
-    core::Texture HexagonPattern_Normal("textures/HexagonPattern_Normal.png");
+    core::Texture HexagonPattern_Normal("textures/normals/HexagonPattern_Normal.png");
     HexagonPattern_Normal.name = "HexagonPattern_Normal";
-    core::Texture IceNormal("textures/IceNormals.png");
+    core::Texture IceNormal("textures/normals/IceNormals.png");
     IceNormal.name = "IceNormal";
-    core::Texture RippleNormal("textures/RippleNormal.png");
+    core::Texture RippleNormal("textures/normals/RippleNormal.png");
     RippleNormal.name = "RippleNormal";
-    core::Texture WoodNormal("textures/WoodNormals.png");
+    core::Texture WoodNormal("textures/normals/WoodNormals.png");
     WoodNormal.name = "WoodNormal";
-    core::Texture CMGTGatoNormal("textures/CMGaTo_crop_normal.png");
+    core::Texture CMGTGatoNormal("textures/normals/CMGaTo_crop_normal.png");
     CMGTGatoNormal.name = "CMGaToNormal";
     NormalMaps = { &NoNormal, &ConcreteWallNormal, &EarthCrackNormal, &HexagonPattern_Normal, &IceNormal, &RippleNormal, &WoodNormal, &CMGTGatoNormal };
     core::Texture* ActiveNormalMap;
@@ -699,15 +699,6 @@ int main()
             scene1.GetModel("Monke2")->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
             scene1.GetModel("Monke2")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
             scene1.GetModel("Cube")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
-
-            glUseProgram(textureShaderProgram);
-            glUniformMatrix4fv(textureModelUniform, 1, GL_FALSE, glm::value_ptr(camera.GetProjectionMatrix() * camera.GetViewMatrix() *  scene1.GetModel("QuadModel")->transform.getTransformMatrix()));
-            glActiveTexture(GL_TEXTURE0);
-            glUniform1i(textureUniform, 0);
-            glBindTexture(GL_TEXTURE_2D, cmgtGatoTexture.getId());
-            scene1.GetModel("QuadModel")->render(drawMode);
-            glBindVertexArray(0);
-            glActiveTexture(GL_TEXTURE0);
         }
         else if (ActiveScene->id == scene2.id) {
             // Scene2LightObjects["LightObject1"]->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.005f);
