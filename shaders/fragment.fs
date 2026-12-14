@@ -36,13 +36,10 @@ void main()
     if (useNormalMap) {
         vec3 T_normal = texture(normalMap, uv).rgb;
         T_normal = T_normal * 2.0 - 1.0;
-        normal = normalize(TBN *
-                           //                       vec3(0,0,-1));
-                           T_normal);//world space
+        normal = normalize(TBN * T_normal); //world space
 
-//        normal = normalize(T_normal);//normal space
-
-        //    normal = vec3(0.0, 0.0, 1.0);
+        //  normal = normalize(T_normal); //normal space
+        //  normal = vec3(0.0, 0.0, 1.0);
     }
 
     vec4 baseColor = uniformColor;
@@ -56,15 +53,10 @@ void main()
         if (lights[i].lightType == 0) {
             //d
             vec3 direction =  lights[i].position - fPos; //world space
-//            vec3 direction =  fPos - lights[i].position; //world space
-//            direction = TBN * direction; //normal space
             vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0) * lights[i].color * baseColor;
-//            vec4 diffuseColor = max(dot(normalize(direction), normalize(normal)), 0) * lights[i].color * baseColor;
             //s
             vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
             vec3 view = normalize(cameraPos - fPos); //world space
-//            vec3 view = normalize(fPos - cameraPos); //world space
-//            view = TBN * view; //normal space
 
             // TODO: decouple smoothness (=power) from specular intensity (=effect strength)
             vec4 specularColor = pow(max(dot(reflectedRay, view), 0.0f), smoothness) * lights[i].color *  lights[i].specularIntensity;
@@ -81,7 +73,6 @@ void main()
         else if (lights[i].lightType == 1) {
             //d
             vec3 direction = normalize(lights[i].lightDirection); //world space
-//            direction = direction * TBN; //normal space
             float diff = max(dot(normalize(normal), normalize(direction)), 0.0);
             vec4 diffuseColor = diff * lights[i].color * baseColor;
 
@@ -90,7 +81,6 @@ void main()
             if (diff > 0.0) {
                 vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
                 vec3 view = normalize(cameraPos - fPos); //world space
-//                view = view * TBN; //normal space
                 float spec = pow(max(dot(view, reflectedRay), 0.0f), smoothness) * lights[i].specularIntensity;
                 specularColor = spec * lights[i].color;
             }
@@ -104,13 +94,10 @@ void main()
             if(degreesBetweenVectors <= lights[i].cutOffDegrees){
                 //d
                 vec3 direction = lights[i].position - fPos; //world space
-//                direction = direction * TBN; //normal space
-
                 vec4 diffuseColor = max(dot(normalize(normal), normalize(direction)), 0.0f) * lights[i].color * baseColor;
                 //s
                 vec3 reflectedRay = reflect(-normalize(direction), normalize(normal));
                 vec3 view = normalize(cameraPos - fPos); //world space
-//                view = view * TBN; //normal space
                 vec4 specularColor = pow(max(dot(view, reflectedRay), 0.0f), smoothness) * lights[i].color * lights[i].specularIntensity;
 
                 float epsilon = lights[i].innerCutOffDegrees - lights[i].cutOffDegrees;

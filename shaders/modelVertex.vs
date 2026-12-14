@@ -15,30 +15,10 @@ void main() {
     fPos = vec3(mMatrix * vec4(aPos, 1.0));  // world space
     uv = aUv;
 
-//    fNor = vec3(mMatrix * vec4(aNor, 0.0)); // world space
-//    // from world to model???
-//
-//    mat3 ObjectTBN = (mat3(
-//    vec4(aTan, 0.0),
-//    vec4(aBit, 0.0),
-//    vec4(aNor, 0.0)
-//    ));
-//
-//    // TBN from world to Normal Space aTan aBit aNor
-//    TBN = (mat3(
-//    vec3(mMatrix * vec4(aTan, 0.0)),
-//    vec3(mMatrix * vec4(aBit, 0.0)),
-//    vec3(mMatrix * vec4(aNor, 0.0))
-//    ));
-
-    //transposed / inverse
-//    TBN = transpose(TBN);
-    //    TBN = transpose(ObjectTBN);
-
     //testing
-    vec3 T = normalize(vec3(mMatrix * vec4(aTan, 0.0)));
-    vec3 B = normalize(vec3(mMatrix * vec4(aBit, 0.0)));
-    vec3 N = normalize(vec3(mMatrix * vec4(aNor, 0.0)));
+    vec3 T = normalize(vec3(mMatrix * vec4(aTan, 0.0))); // world space
+    vec3 B = normalize(vec3(mMatrix * vec4(aBit, 0.0))); // world space
+    vec3 N = normalize(vec3(mMatrix * vec4(aNor, 0.0))); // world space
 
     fNor = N;
     TBN = mat3(T,B,N); //Tangent space to World space
