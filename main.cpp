@@ -206,15 +206,15 @@ void ImGuiTab(core::Model* model)
             }
 
             glm::vec4 newColor = model->material.GetColor();
-            if (ImGui::ColorEdit3("_Color", &newColor[0])) {
+            if (ImGui::ColorEdit3("Color", &newColor[0])) {
                 model->material.SetColor(newColor);
             }
             float newSpecularIntensity = model->material.GetSpecularIntensity();
-            if (ImGui::InputFloat ("_Specular_Intensity", &newSpecularIntensity, 1)) {
+            if (ImGui::InputFloat ("Specular_Intensity", &newSpecularIntensity, 1)) {
                 model->material.SetSpecularIntensity(newSpecularIntensity);
             }
             float newSmoothness = model->material.GetSmoothness();
-            if (ImGui::InputFloat ("_Smoothness", &newSmoothness, 1)) {
+            if (ImGui::InputFloat ("Smoothness", &newSmoothness, 1)) {
                 model->material.SetSmoothness(newSmoothness);
             }
             ImGui::TreePop();
@@ -240,12 +240,12 @@ void ImGuiTab(core::LightObject* lightObject)
         }
         if (ImGui::TreeNode("Material")) {
             glm::vec4 newColor = lightObject->GetColor();
-            if (ImGui::ColorEdit3("Light Color:", glm::value_ptr(newColor))) {
+            if (ImGui::ColorEdit3("Light Color", glm::value_ptr(newColor))) {
                 lightObject->SetColor(newColor);
             }
             if (lightObject->GetLightType() == 0) {
                 float newIntensity = lightObject->GetIntensity();
-                if (ImGui::DragFloat("Light Intensity:", &newIntensity, 1, 0,1e6)) {
+                if (ImGui::DragFloat("Light Intensity", &newIntensity, 1, 0,1e6)) {
                     lightObject->SetIntensity(newIntensity);
                     lightObject->transform.SetScale(glm::vec3(newIntensity/10));
                 }
@@ -422,9 +422,9 @@ void ImGuiObjectSpawner(core::Texture* diffuseMap, core::Texture* normalMap, cor
                 ImGui::EndCombo();
             }
 
-            ImGui::ColorEdit3("_Color", &spawnColor[0]);
-            ImGui::InputFloat ("_Specular_Intensity", &spawnSpecularIntensity, 1);
-            ImGui::InputFloat ("_Smoothness", &spawnSmoothness, 1);
+            ImGui::ColorEdit3("Color", &spawnColor[0]);
+            ImGui::InputFloat ("Specular_Intensity", &spawnSpecularIntensity, 1);
+            ImGui::InputFloat ("Smoothness", &spawnSmoothness, 1);
             ImGui::TreePop();
         }
     }
@@ -439,9 +439,9 @@ void ImGuiObjectSpawner(core::Texture* diffuseMap, core::Texture* normalMap, cor
             }
         }
         if (ImGui::TreeNode("Material")) {
-            ImGui::ColorEdit3("Light Color:", &spawnColor[0]);
+            ImGui::ColorEdit3("Light Color", &spawnColor[0]);
             if (spawnLightType == 0) {
-                ImGui::DragFloat("Light Intensity:", &spawnLightIntensity, 1, 0,1e6);
+                ImGui::DragFloat("Light Intensity", &spawnLightIntensity, 1, 0,1e6);
             }
             ImGui::TreePop();
         }
@@ -453,7 +453,7 @@ void ImGuiObjectSpawner(core::Texture* diffuseMap, core::Texture* normalMap, cor
         }
     }
 
-    if (ImGui::Button("Spawn")) {
+    if (ImGui::Button("Spawn", ImVec2(200, 100))) {
         if (selectedSpawnableType == 0) {
             // Spawn Model
             core::Model* modelToSpawn = modelMap[modelToSpawnKey];
