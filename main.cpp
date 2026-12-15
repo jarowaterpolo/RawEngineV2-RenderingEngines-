@@ -16,6 +16,8 @@
 #include "core/Scene.h"
 #include <lua.hpp>
 #include <map>
+#include "imgui.h"
+#include "misc/cpp/imgui_stdlib.h"
 
 //#define MAC_CLION
 #define VSTUDIO
@@ -63,6 +65,26 @@ int fps = 0;
 
 bool loadLuaExtras = false;
 bool VSyncEnabled = false;
+
+//all needed vars for spawning
+const char* spawnableTypes[] = {"Model","LightObject"};
+int selectedSpawnableType = 0;
+//Overall
+std::string spawnName = "default";
+static glm::vec3 spawnPos = glm::vec3(0.0f);
+glm::vec4 spawnColor = glm::vec4(1.0f);
+//Model
+std::string modelToSpawnKey;
+float spawnSpecularIntensity = 1.0;
+float spawnSmoothness = 1.0f;
+glm::vec3 spawnRot = glm::vec3(0.0f);
+glm::vec3 spawnScale = glm::vec3(1.0f);
+//LightObject
+int spawnLightType = 0;
+float spawnLightIntensity = 10.0f;
+glm::vec3 spawnLightDirection = glm::vec3(0.0f, 0.0f, 1.0f);
+glm::vec2 spawnLightCutOff = glm::vec2(15.0f, -10.0f);
+
 #pragma endregion
 
 void processInput(GLFWwindow *window) {
@@ -113,7 +135,14 @@ GLuint generateShader(const std::string &shaderPath, GLuint shaderType) {
     }
     return shader;
 }
-
+void SwitchScene(core::Scene* targetScene)
+{
+    activeScene = targetScene;
+    model_renderer.SetActiveScene(activeScene);
+    inputHandler.SetCamera(&activeScene->camera);
+    activeScene->camera.UpdateCameraVectors();
+    activeScene->camera.ChangeAspectRatio(aspectRatio);
+}
 void ImGuiTab(core::Model* model)
 {
     if (ImGui::CollapsingHeader(model->GetName().c_str()))
@@ -133,6 +162,11 @@ void ImGuiTab(core::Model* model)
             if (ImGui::InputFloat3("Rotation", &newRot[0]))
             {
                 model->transform.SetRotation(newRot);
+            }
+            glm::vec3 newScale = model->transform.getScale();
+            if (ImGui::InputFloat3("Scale", &newScale[0]))
+            {
+                model->transform.SetScale(newScale);
             }
             ImGui::TreePop();
         }
@@ -239,6 +273,221 @@ void ImGuiTab(core::LightObject* lightObject)
             }
         }
     }
+}
+void MainImGui()
+{
+    ImGui::Begin("Raw Engine v2");
+        ImGui::Text("FPS: %d", fps);
+
+        if (ImGui::Checkbox("Vsync", &VSyncEnabled)) {
+            glfwSwapInterval(VSyncEnabled ? 1 : 0); // 1 = Enable VSync, 0 = Disable VSync
+        }
+
+        //wireframe button
+        if (ImGui::Button("Toggle Wireframe", ImVec2(120, 60))) {
+            if (drawMode == GL_TRIANGLES) {
+                drawMode = GL_LINES;
+            }
+            else {
+                drawMode = GL_TRIANGLES;
+            }
+        }
+        if (ImGui::Button("Scene Switch", ImVec2(120, 60))) {
+            if (activeScene == &scene1) {
+                SwitchScene(&scene2);
+            }
+            else if (activeScene == &scene2) {
+                SwitchScene(&scene3);
+            }
+            else {
+                SwitchScene(&scene1);
+            }
+        }
+
+        ImGui::BeginTabBar("Hierarchy");
+        if (ImGui::BeginTabItem("Models")) {
+            int i = 0;
+            for (const auto& model : activeScene->modelList) {
+                ImGui::PushID(i);
+                ImGuiTab(model.get());
+                ImGui::PopID();
+                i++;
+            }
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Lighting")) {
+            int i = 0;
+            for (const auto& lightObject : activeScene->lightList) {
+                ImGui::PushID(i);
+                ImGuiTab(lightObject.get());
+                ImGui::PopID();
+                i++;
+            }
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("FrameBuffers")) {
+            if (ImGui::InputInt4("Iteration/Pass1:", glm::value_ptr(postProcessingHandler.framebufferEffects))) {
+                postProcessingHandler.framebufferEffects[0] = std::clamp(postProcessingHandler.framebufferEffects[0], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[1] = std::clamp(postProcessingHandler.framebufferEffects[1], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[2] = std::clamp(postProcessingHandler.framebufferEffects[2], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects[3] = std::clamp(postProcessingHandler.framebufferEffects[3], 0, postProcessingHandler.effectAmount);
+            }
+            if (ImGui::InputInt4("Iteration/Pass2:", glm::value_ptr(postProcessingHandler.framebufferEffects2))) {
+                postProcessingHandler.framebufferEffects2[0] = std::clamp(postProcessingHandler.framebufferEffects2[0], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[1] = std::clamp(postProcessingHandler.framebufferEffects2[1], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[2] = std::clamp(postProcessingHandler.framebufferEffects2[2], 0, postProcessingHandler.effectAmount);
+                postProcessingHandler.framebufferEffects2[3] = std::clamp(postProcessingHandler.framebufferEffects2[3], 0, postProcessingHandler.effectAmount);
+            }
+            if (ImGui::ColorEdit3("AdditionColor:", glm::value_ptr(postProcessingHandler.framebufferAdditionColor)))
+            {
+                postProcessingHandler.framebufferAdditionColor.a = 1.0f;
+            }
+            if (ImGui::ColorEdit3("MultColor:", glm::value_ptr(postProcessingHandler.framebufferMultColor)))
+            {
+                postProcessingHandler.framebufferMultColor.a = 1.0f;
+            }
+            // ImGui::PopID();
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+        ImGui::End();
+}
+void ImGuiObjectSpawner(core::Texture* diffuseMap, core::Texture* normalMap, core::LightObject* LO)
+{
+    ImGui::Begin("Object Spawner");
+    ImGui::Combo("ObjectType", &selectedSpawnableType, spawnableTypes, IM_ARRAYSIZE(spawnableTypes));
+
+    if (selectedSpawnableType == 0) {
+        //Model info
+        if (modelMap.find(modelToSpawnKey) == modelMap.end()) {
+            modelToSpawnKey = modelMap.begin()->first;
+        }
+
+        core::Model* currentModel = modelMap[modelToSpawnKey];
+
+        if (ImGui::BeginCombo("Model", currentModel->GetName().c_str())) {
+            for (const auto& [key, model] : modelMap) {
+                if (!model) continue;
+
+                ImGui::PushID(model);
+                bool is_selected = (key == modelToSpawnKey);
+                if (ImGui::Selectable(model->GetName().c_str(), is_selected)) {
+                    modelToSpawnKey = key; // Persist the selection
+                }
+                if (is_selected) {
+                    ImGui::SetItemDefaultFocus();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+
+        ImGui::InputText("Name", &spawnName);
+
+        if (ImGui::TreeNode("Transform"))
+        {
+            ImGui::DragFloat3("Position", &spawnPos[0]);
+            ImGui::InputFloat3("Rotation", &spawnRot[0]);
+            ImGui::InputFloat3("Scale", &spawnScale[0]);
+            ImGui::TreePop();
+        }
+        if (ImGui::TreeNode("Material")) {
+
+            if (ImGui::BeginCombo("##diffuseCombo", diffuseMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
+            {
+                for (int n = 0; n < DiffuseMaps.size(); n++)
+                {
+                    bool is_selected = (diffuseMap == DiffuseMaps[n]); // You can store your selection however you want, outside or inside your objects
+                    if (ImGui::Selectable(DiffuseMaps[n]->name.c_str(), is_selected)) {
+                        diffuseMap = DiffuseMaps[n];
+                    }
+                    if (is_selected)
+                        ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
+                }
+                ImGui::EndCombo();
+            }
+
+
+            if (ImGui::BeginCombo("##normalCombo", normalMap->name.c_str())) // The second parameter is the label previewed before opening the combo.
+            {
+                for (int n = 0; n < NormalMaps.size(); n++)
+                {
+                    bool is_selected = (normalMap == NormalMaps[n]); // You can store your selection however you want, outside or inside your objects
+                    if (ImGui::Selectable(NormalMaps[n]->name.c_str(), is_selected)) {
+                        normalMap = NormalMaps[n];
+                    }
+                    if (is_selected)
+                        ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
+                }
+                ImGui::EndCombo();
+            }
+
+            ImGui::ColorEdit3("_Color", &spawnColor[0]);
+            ImGui::InputFloat ("_Specular_Intensity", &spawnSpecularIntensity, 1);
+            ImGui::InputFloat ("_Smoothness", &spawnSmoothness, 1);
+            ImGui::TreePop();
+        }
+    }
+    if (selectedSpawnableType == 1) {
+        //LightObject info
+        ImGui::InputText("Name", &spawnName);
+        ImGui::Combo("LightType", &spawnLightType, LO->lightTypes.data(), static_cast<int>(LO->lightTypes.size()));
+        if (spawnLightType != 1) {
+            if (ImGui::TreeNode("Transform")) {
+                ImGui::DragFloat3("Position", &spawnPos[0]);
+                ImGui::TreePop();
+            }
+        }
+        if (ImGui::TreeNode("Material")) {
+            ImGui::ColorEdit3("Light Color:", &spawnColor[0]);
+            if (spawnLightType == 0) {
+                ImGui::DragFloat("Light Intensity:", &spawnLightIntensity, 1, 0,1e6);
+            }
+            ImGui::TreePop();
+        }
+        if (spawnLightType != 0) {
+            ImGui::DragFloat3("Direction", &spawnLightDirection[0]);
+            if (spawnLightType == 2) {
+                ImGui::DragFloat2("CutOff", &spawnLightCutOff[0]);
+            }
+        }
+    }
+
+    if (ImGui::Button("Spawn")) {
+        if (selectedSpawnableType == 0) {
+            // Spawn Model
+            core::Model* modelToSpawn = modelMap[modelToSpawnKey];
+
+            if (spawnName != "default") {
+                modelToSpawn->SetName(spawnName);
+            }
+            modelToSpawn->transform.SetPosition(spawnPos);
+            modelToSpawn->transform.SetRotation(spawnRot);
+            modelToSpawn->transform.SetScale(spawnScale);
+            modelToSpawn->material.SetColor(spawnColor);
+            modelToSpawn->material.SetSpecularIntensity(spawnSpecularIntensity);
+            modelToSpawn->material.SetDiffuseMap(diffuseMap);
+            modelToSpawn->material.SetNormalMap(normalMap);
+            activeScene->Instantiate(*modelMap[modelToSpawnKey]);
+        } else if (selectedSpawnableType == 1) {
+            // Spawn LightObject
+            core::LightObject* lightToSpawn = LO;
+
+            if (spawnName != "default") {
+                lightToSpawn->SetName(spawnName);
+            }
+            lightToSpawn->transform.SetPosition(spawnPos);
+            lightToSpawn->SetColor(spawnColor);
+            lightToSpawn->SetIntensity(spawnLightIntensity);
+            lightToSpawn->SetDirection(spawnLightDirection);
+            lightToSpawn->SetCutOff(spawnLightCutOff);
+            lightToSpawn->transform.SetScale(glm::vec3(spawnLightIntensity/10));
+            activeScene->Instantiate(*lightToSpawn);
+        }
+        spawnName = "default";
+    }
+
+    ImGui::End();
 }
 
 void LuaStuff()
@@ -464,14 +713,7 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
     lua_close(lua);
 }
 
-void SwitchScene(core::Scene* targetScene)
-{
-    activeScene = targetScene;
-    model_renderer.SetActiveScene(activeScene);
-    inputHandler.SetCamera(&activeScene->camera);
-    activeScene->camera.UpdateCameraVectors();
-    activeScene->camera.ChangeAspectRatio(aspectRatio);
-}
+
 int main()
 {
     glfwInit();
@@ -590,14 +832,19 @@ int main()
 #pragma region load models ---
     core::Mesh quad = core::Mesh::generateQuad();
     core::Model quadModel({quad});
+    quadModel.SetName("quad");
     modelMap["quad"] = &quadModel;
     core::Model suz = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
+    suz.SetName("suz");
     modelMap["suz"] = &suz;
     core::Model box = core::AssimpLoader::loadModel("models/RandoCubeForRenderingEnginesSmooth.obj");
+    box.SetName("box");
     modelMap["box"] = &box;
     core::Model LTS = core::AssimpLoader::loadModel("models/LightTestSphere.obj");
+    LTS.SetName("LTS");
     modelMap["LTS"] = &LTS;
     core::Model TestCube = core::AssimpLoader::loadModel("models/Cube.obj");
+    TestCube.SetName("TestCube");
     modelMap["TestCube"] = &TestCube;
     core::LightObject LO("lightObject",lightPos, lightColor, 10.0f, &LTS);
 
@@ -662,6 +909,17 @@ int main()
     // ActiveNormalMap = &WoodNormal; //6
     // ActiveNormalMap = &CMGTGatoNormal; //7
 
+    quadModel.material.SetDiffuseMap(&NoDiffuse);
+    quadModel.material.SetNormalMap(&NoNormal);
+    suz.material.SetDiffuseMap(&NoDiffuse);
+    suz.material.SetNormalMap(&NoNormal);
+    box.material.SetDiffuseMap(&NoDiffuse);
+    box.material.SetNormalMap(&NoNormal);
+    LTS.material.SetDiffuseMap(&NoDiffuse);
+    LTS.material.SetNormalMap(&NoNormal);
+    TestCube.material.SetDiffuseMap(&NoDiffuse);
+    TestCube.material.SetNormalMap(&NoNormal);
+
 #pragma  endregion
 
     if (loadLuaExtras) {
@@ -725,81 +983,9 @@ int main()
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        ImGui::Begin("Raw Engine v2");
-        ImGui::Text("FPS: %d", fps);
 
-        if (ImGui::Checkbox("Vsync", &VSyncEnabled)) {
-            glfwSwapInterval(VSyncEnabled ? 1 : 0); // 1 = Enable VSync, 0 = Disable VSync
-        }
-
-        //wireframe button
-        if (ImGui::Button("Toggle Wireframe", ImVec2(120, 60))) {
-            if (drawMode == GL_TRIANGLES) {
-                drawMode = GL_LINES;
-            }
-            else {
-                drawMode = GL_TRIANGLES;
-            }
-        }
-        if (ImGui::Button("Scene Switch", ImVec2(120, 60))) {
-            if (activeScene == &scene1) {
-                SwitchScene(&scene2);
-            }
-            else if (activeScene == &scene2) {
-                SwitchScene(&scene3);
-            }
-            else {
-                SwitchScene(&scene1);
-            }
-        }
-
-        ImGui::BeginTabBar("Hierarchy");
-        if (ImGui::BeginTabItem("Models")) {
-            int i = 0;
-            for (const auto& model : activeScene->modelList) {
-                ImGui::PushID(i);
-                ImGuiTab(model.get());
-                ImGui::PopID();
-                i++;
-            }
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Lighting")) {
-            int i = 0;
-            for (const auto& lightObject : activeScene->lightList) {
-                ImGui::PushID(i);
-                ImGuiTab(lightObject.get());
-                ImGui::PopID();
-                i++;
-            }
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("FrameBuffers")) {
-            if (ImGui::InputInt4("Iteration/Pass1:", glm::value_ptr(postProcessingHandler.framebufferEffects))) {
-                postProcessingHandler.framebufferEffects[0] = std::clamp(postProcessingHandler.framebufferEffects[0], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects[1] = std::clamp(postProcessingHandler.framebufferEffects[1], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects[2] = std::clamp(postProcessingHandler.framebufferEffects[2], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects[3] = std::clamp(postProcessingHandler.framebufferEffects[3], 0, postProcessingHandler.effectAmount);
-            }
-            if (ImGui::InputInt4("Iteration/Pass2:", glm::value_ptr(postProcessingHandler.framebufferEffects2))) {
-                postProcessingHandler.framebufferEffects2[0] = std::clamp(postProcessingHandler.framebufferEffects2[0], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects2[1] = std::clamp(postProcessingHandler.framebufferEffects2[1], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects2[2] = std::clamp(postProcessingHandler.framebufferEffects2[2], 0, postProcessingHandler.effectAmount);
-                postProcessingHandler.framebufferEffects2[3] = std::clamp(postProcessingHandler.framebufferEffects2[3], 0, postProcessingHandler.effectAmount);
-            }
-            if (ImGui::ColorEdit3("AdditionColor:", glm::value_ptr(postProcessingHandler.framebufferAdditionColor)))
-            {
-                postProcessingHandler.framebufferAdditionColor.a = 1.0f;
-            }
-            if (ImGui::ColorEdit3("MultColor:", glm::value_ptr(postProcessingHandler.framebufferMultColor)))
-            {
-                postProcessingHandler.framebufferMultColor.a = 1.0f;
-            }
-            // ImGui::PopID();
-            ImGui::EndTabItem();
-        }
-        ImGui::EndTabBar();
-        ImGui::End();
+        MainImGui();
+        ImGuiObjectSpawner(DiffuseMaps[0], NormalMaps[0], &LO);
 
         processInput(window);
         glfwGetCursorPos(window, &Xpos, &Ypos);
