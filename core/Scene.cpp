@@ -5,7 +5,7 @@
 #include "Scene.h"
 
 namespace core {
-    Scene::Scene(int pID)
+    Scene::Scene(int pID, float aspectRatio) : camera(Camera(aspectRatio))
     {
         id = pID;
     }

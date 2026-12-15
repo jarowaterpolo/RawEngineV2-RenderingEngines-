@@ -84,6 +84,32 @@ vec4 Blur(float offset, int currentStep) {
     col.a = 1.0;
     return col;
 }
+vec4 Outline(vec4 baseColor, float offset, int currentStep) {
+    vec2 offsets[9] = vec2[](
+    vec2(-offset, offset), vec2(0.0f, offset), vec2(offset, offset),
+    vec2(-offset, 0.0f), vec2(0.0f, 0.0f), vec2(offset, 0.0f),
+    vec2(-offset, -offset), vec2(0.0f, -offset), vec2(offset, -offset)
+    );
+    float kernel[9] = float[](
+    -1.0, -1.0, -1.0,
+    -1.0, 8.0, -1.0,
+    -1.0, -1.0, -1.0
+    );
+
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < 9; i++)
+    {
+        vec4 neighborColor = ApplyColorEffectsUpTo(uv + offsets[i], currentStep);
+        col += neighborColor.rgb * kernel[i];
+    }
+
+    float colStrength = length(col);
+    float outlineMask = smoothstep(0.15, 0.4, colStrength);
+
+    vec3 outlineCol = vec3(1.0, 1.0, 1.0);
+    vec3 finalRGB = mix(baseColor.rgb, outlineCol, outlineMask);
+    return vec4(finalRGB, 1.0);
+}
 vec4 DoEffect(vec4 color, int i){
     switch(effects[i]){
         case 1:
@@ -104,7 +130,9 @@ vec4 DoEffect(vec4 color, int i){
         case 6:
             color = Blur(0.001, i);
         break;
-
+        case 7:
+            color = Outline(color, 0.00025, i);
+        break;
         default:
         break;
     }

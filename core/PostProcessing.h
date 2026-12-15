@@ -27,7 +27,7 @@ namespace core {
         public:
             glm::ivec4 framebufferEffects;
             glm::ivec4 framebufferEffects2;
-            int effectAmount = 6;
+            int effectAmount = 7;
             glm::vec4 framebufferAdditionColor = glm::vec4(0.0f,0.0f,0.2f,0.0f);
             glm::vec4 framebufferMultColor = glm::vec4(1.0f,1.0f,0.2f,1.0f);
             PostProcessing(int windowWidth, int windowHeight);

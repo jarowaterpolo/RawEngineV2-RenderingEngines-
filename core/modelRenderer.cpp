@@ -5,10 +5,8 @@
 #include "modelRenderer.h"
 
 namespace core {
-    modelRenderer::modelRenderer(unsigned int modelShaderProgram, Scene* scene, Camera* camera, GLenum* drawMode) : modelShaderProgram(
-            modelShaderProgram), ActiveScene(scene),
-    // lightObjects(lightObjects),
-    camera(camera)
+    modelRenderer::modelRenderer(unsigned int modelShaderProgram, Scene* scene, GLenum* drawMode) :
+        modelShaderProgram(modelShaderProgram), ActiveScene(scene)
     {
         this->drawMode = drawMode;
     }
@@ -48,7 +46,7 @@ namespace core {
         glUniform4f(uniformColorLocation, baseColor.r, baseColor.g, baseColor.b, 1);
         glUniform1f(uniformSmoothnessLocation, model.material.GetSmoothness());
         glUniform1i(lightsAmountUniformLocation, ActiveScene->lightList.size());
-        glUniform3fv(cameraPositionUniformLocation, 1, glm::value_ptr(camera->GetPos()));
+        glUniform3fv(cameraPositionUniformLocation, 1, glm::value_ptr(ActiveScene->camera.GetPos()));
 
         //lighting
         for (int i = 0; i < ActiveScene->lightList.size(); i++) {
@@ -100,7 +98,7 @@ namespace core {
         }
 
         glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.getTransformMatrix()));
-        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * model.transform.getTransformMatrix()));
+        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(ActiveScene->camera.GetProjectionMatrix() * ActiveScene->camera.GetViewMatrix() * model.transform.getTransformMatrix()));
         model.render(*drawMode);
         glActiveTexture(GL_TEXTURE0);
         glBindVertexArray(0);
@@ -118,7 +116,7 @@ namespace core {
         glUseProgram(modelShaderProgram);
         glUniform4f(uniformColorLocation, baseColor.r, baseColor.g, baseColor.b, 1);
 
-        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(camera->GetProjectionMatrix() * camera->GetViewMatrix() * lightObject.transform.getTransformMatrix()));
+        glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(ActiveScene->camera.GetProjectionMatrix() * ActiveScene->camera.GetViewMatrix() * lightObject.transform.getTransformMatrix()));
         lightObject.GetLightModel()->render(GL_LINES);
         glBindVertexArray(0);
     }

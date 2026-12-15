@@ -37,20 +37,20 @@
 int g_width = 800;
 int g_height = 600;
 
+#pragma region JJNVars
 //JJN Vars
 float aspectRatio = float(g_width) / float(g_height);
-core::Camera camera(aspectRatio);
 glm::vec3 lightPos = glm::vec3(0.0f, 3.0f, 5.0f);
 glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 GLenum drawMode = GL_TRIANGLES;
 float colorMult = 0.0f;
 float deltaTime = 0.0f;
 core::InputHandler inputHandler;
-core::Scene scene1(0);
-core::Scene scene2(1);
-core::Scene scene3(2);
-core::Scene* ActiveScene = &scene1;
-core::modelRenderer model_renderer(0, ActiveScene,&camera, &drawMode);
+core::Scene scene1(0, aspectRatio);
+core::Scene scene2(1, aspectRatio);
+core::Scene scene3(2, aspectRatio);
+core::Scene* activeScene = &scene1;
+core::modelRenderer model_renderer(0, activeScene, &drawMode);
 //check renderdoc
 core::PostProcessing postProcessingHandler(g_width, g_height);
 std::vector<core::Texture*> DiffuseMaps;
@@ -63,6 +63,7 @@ int fps = 0;
 
 bool loadLuaExtras = false;
 bool VSyncEnabled = false;
+#pragma endregion
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -81,7 +82,7 @@ void framebufferSizeCallback(GLFWwindow *window,
     g_height = height;
     glViewport(0, 0, width, height);
     aspectRatio = float(g_width) / float(g_height);
-    camera.ChangeAspectRatio(aspectRatio);
+    activeScene->camera.ChangeAspectRatio(aspectRatio);
     postProcessingHandler.SetWindowSize(g_width, g_height);
     postProcessingHandler.CreateFrameBuffer();
 }
@@ -117,6 +118,10 @@ void ImGuiTab(core::Model* model)
 {
     if (ImGui::CollapsingHeader(model->GetName().c_str()))
     {
+        bool newActive = model->active;
+        if (ImGui::Checkbox("Active", &newActive)) {
+            model->active = newActive;
+        }
         if (ImGui::TreeNode("Transform"))
         {
             glm::vec3 newPos = model->transform.getPosition();
@@ -161,8 +166,8 @@ void ImGuiTab(core::Model* model)
                         model->material.SetNormalMap(NormalMaps[n]);
                     }
                     if (is_selected)
-                    ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
-            }
+                        ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
+                }
                 ImGui::EndCombo();
             }
 
@@ -185,6 +190,10 @@ void ImGuiTab(core::Model* model)
 void ImGuiTab(core::LightObject* lightObject)
 {
     if (ImGui::CollapsingHeader(lightObject->GetName().c_str())) {
+        bool newActive = lightObject->active;
+        if (ImGui::Checkbox("Active", &newActive)) {
+            lightObject->active = newActive;
+        }
         if (lightObject->GetLightType() != 1) {
             if (ImGui::TreeNode("Transform")) {
                 glm::vec3 newPos = lightObject->transform.getPosition();
@@ -268,7 +277,6 @@ void LuaStuff()
     lua_close(lua);
     //end of lua setup
 }
-
 void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
     std::map<std::string, core::Model*>& models, core::LightObject* LO)
 {
@@ -418,14 +426,52 @@ void LoadSceneFromLua(const std::string& filename, core::Scene* scene,
                 object->SetCutOff(glm::vec2(Co,Ci));
             }
 
-            lua_pop(lua, 1);
+            lua_pop(lua, 1); //pop lightObjects[i]
         }
+        lua_pop(lua, 1); //pop lightObjects
     }
 
-    lua_pop(lua, 2);
+    //camera
+    lua_getfield(lua, -1, "camera");
+    if (lua_istable(lua, -1)) {
+        glm::vec3 cameraPos;
+        lua_getfield(lua, -1, "pos");
+        if (lua_istable(lua, -1)) {
+            lua_getfield(lua, -1, "x"); cameraPos.x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            lua_getfield(lua, -1, "y"); cameraPos.y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            lua_getfield(lua, -1, "z"); cameraPos.z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+        }
+        lua_pop(lua, 1); // pop pos
+
+        glm::vec3 cameraRot;
+        lua_getfield(lua, -1, "rot");
+        if (lua_istable(lua, -1)) {
+            lua_getfield(lua, -1, "x"); cameraRot.x = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            lua_getfield(lua, -1, "y"); cameraRot.y = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+            lua_getfield(lua, -1, "z"); cameraRot.z = static_cast<float>(lua_tonumber(lua, -1)); lua_pop(lua, 1);
+        }
+        lua_pop(lua, 1); // pop rot
+
+        core::Camera* camera = &scene->camera;
+        camera->transform.SetPosition(cameraPos);
+        camera->Rotate(cameraRot);
+        camera->UpdateCameraVectors();
+        printf("position of camera set to (%f,%f,%f) \n", cameraPos.x, cameraPos.y, cameraPos.z);
+    }
+    lua_pop(lua, 1); //pop camera
+
+    lua_pop(lua, 1);
     lua_close(lua);
 }
 
+void SwitchScene(core::Scene* targetScene)
+{
+    activeScene = targetScene;
+    model_renderer.SetActiveScene(activeScene);
+    inputHandler.SetCamera(&activeScene->camera);
+    activeScene->camera.UpdateCameraVectors();
+    activeScene->camera.ChangeAspectRatio(aspectRatio);
+}
 int main()
 {
     glfwInit();
@@ -446,9 +492,11 @@ int main()
 
     glfwSwapInterval(VSyncEnabled ? 1 : 0); // 1 = Enable VSync, 0 = Disable VSync
 
-    inputHandler.SetCamera(&camera);
+    inputHandler.SetCamera(&activeScene->camera);
     inputHandler.SetWindow(window);
     inputHandler.SetupCallBacks();
+
+    activeScene->camera.UpdateCameraVectors();
 
     glfwMakeContextCurrent(window);
 
@@ -654,16 +702,12 @@ int main()
     core::Mesh screenQuad = core::Mesh::generateQuad();
     core::Model screenQuadModel({screenQuad});
 
-    camera.UpdateCameraVectors();
 
     glm::vec4 clearColor = glm::vec4(0.2f, 0.2f, 0.2f, 1.0f);
     glClearColor(clearColor.r,
                  clearColor.g, clearColor.b, clearColor.a);
 
     // GLint colorMultUniformLocation = glGetUniformLocation(modelShaderProgram, "colorMult");
-
-    GLint textureModelUniform = glGetUniformLocation(textureShaderProgram, "mvpMatrix");
-    GLint textureUniform = glGetUniformLocation(textureShaderProgram, "text");
 
     postProcessingHandler.SetShaderProgram(frameBufferShaderProgram);
     postProcessingHandler.SetUniforms();
@@ -698,24 +742,21 @@ int main()
             }
         }
         if (ImGui::Button("Scene Switch", ImVec2(120, 60))) {
-            if (ActiveScene == &scene1) {
-                ActiveScene = &scene2;
-                model_renderer.SetActiveScene(ActiveScene);
+            if (activeScene == &scene1) {
+                SwitchScene(&scene2);
             }
-            else if (ActiveScene == &scene2) {
-                ActiveScene = &scene3;
-                model_renderer.SetActiveScene(ActiveScene);
+            else if (activeScene == &scene2) {
+                SwitchScene(&scene3);
             }
             else {
-                ActiveScene = &scene1;
-                model_renderer.SetActiveScene(ActiveScene);
+                SwitchScene(&scene1);
             }
         }
 
         ImGui::BeginTabBar("Hierarchy");
         if (ImGui::BeginTabItem("Models")) {
             int i = 0;
-            for (const auto& model : ActiveScene->modelList) {
+            for (const auto& model : activeScene->modelList) {
                 ImGui::PushID(i);
                 ImGuiTab(model.get());
                 ImGui::PopID();
@@ -725,7 +766,7 @@ int main()
         }
         if (ImGui::BeginTabItem("Lighting")) {
             int i = 0;
-            for (const auto& lightObject : ActiveScene->lightList) {
+            for (const auto& lightObject : activeScene->lightList) {
                 ImGui::PushID(i);
                 ImGuiTab(lightObject.get());
                 ImGui::PopID();
@@ -763,28 +804,45 @@ int main()
         processInput(window);
         glfwGetCursorPos(window, &Xpos, &Ypos);
 
-        if (ActiveScene->id == scene1.id) {
-            scene1.GetModel("Monke")->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            scene1.GetModel("Monke2")->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
-            scene1.GetModel("Monke2")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
-            scene1.GetModel("Cube")->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
+        if (activeScene->id == scene1.id) {
+            auto S1Monke = scene1.GetModel("Monke");
+            if (S1Monke->active) {
+                S1Monke->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+            }
+            auto S1Monke2 =  scene1.GetModel("Monke2");
+            if (S1Monke2->active) {
+                S1Monke2->transform.Rotate(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f));
+                S1Monke2->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f));
+            }
+            auto S1Cube = scene1.GetModel("Cube");
+            if (S1Cube->active) {
+               S1Cube->transform.RotateAround(glm::vec3(0.0f, rotationStrength * deltaTime, rotationStrength * deltaTime), glm::vec3(5.0f, 0.0f, 2.0f));
+            }
         }
-        else if (ActiveScene->id == scene2.id) {
-            // Scene2LightObjects["LightObject1"]->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.005f);
-            scene2.GetLight("LightObject1")->transform.SetPosition(glm::vec3(0.0, sin(currentTime) * 4 - 1.5f, 5.0));
+        else if (activeScene->id == scene2.id) {
+            auto S2Light1 = scene2.GetLight("LightObject1");
+            if (S2Light1->active) {
+                S2Light1->animTime += deltaTime;
+                // S2Light1->transform.Translate(glm::vec3(0,sin(currentTime),0) * 0.005f);
+                S2Light1->transform.SetPosition(glm::vec3(0.0, sin(S2Light1->animTime) * 4 - 1.5f, 5.0));
+            }
         }
 
         //first model(monke)
         model_renderer.SetModelShaderProgram(modelShaderProgram);
 
-        for (const auto &model : ActiveScene->modelList) {
-            model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
+        for (const auto &model : activeScene->modelList) {
+            if (model->active) {
+                model_renderer.DrawModel(*model, model->material.GetSpecularIntensity());
+            }
         }
 
         model_renderer.SetModelShaderProgram(lightShaderProgram);
 
-        for (const auto &light : ActiveScene->lightList) {
-            model_renderer.DrawLight(*light);
+        for (const auto &light : activeScene->lightList) {
+            if (light->active) {
+                model_renderer.DrawLight(*light);
+            }
         }
 
         postProcessingHandler.EffectPass(screenQuadModel);

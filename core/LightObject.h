@@ -21,6 +21,7 @@ namespace core {
                         glm::vec2 cutOff = glm::vec2(30.0f, 15.0f);
                 public:
                         std::vector<const char*> lightTypes = {"PointLight","DirectionalLight","SpotLight"};
+                        float animTime = 0.0f;
                         LightObject(std::string name, glm::vec3 position, glm::vec3 color, float intensity, Model* lightModel);
                         ~LightObject();
                         LightObject& operator=(const LightObject &anotherLightObject);

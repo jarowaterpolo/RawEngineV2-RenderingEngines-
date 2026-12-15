@@ -10,17 +10,18 @@
 
 namespace core {
     class Object {
-    protected:
-        std::string name = "noName";
-    public:
-        Transform transform;
-        Material material;
+        protected:
+            std::string name = "noName";
+        public:
+            Transform transform;
+            Material material;
+            bool active = true;
 
-        void SetName(std::string name);
-        std::string GetName()
-        {
-            return name;
-        }
+            void SetName(std::string name);
+            std::string GetName()
+            {
+                return name;
+            }
     };
 }
 

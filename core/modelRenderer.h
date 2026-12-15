@@ -14,7 +14,6 @@ namespace core {
         private:
             unsigned int modelShaderProgram;
             Scene* ActiveScene;
-            Camera* camera;
             GLenum* drawMode;
 
             //color
@@ -44,7 +43,7 @@ namespace core {
             GLint normalMapUniformLocation;
 
         public:
-            modelRenderer(unsigned int modelShaderProgram, Scene* scene, Camera* camera, GLenum* drawMode);
+            modelRenderer(unsigned int modelShaderProgram, Scene* scene, GLenum* drawMode);
             void SetModelShaderProgram(unsigned int modelShaderProgram);
             void SetActiveScene(Scene* scene);
             void DrawModel(Model& model, float specularIntensity);
